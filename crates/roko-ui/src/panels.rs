@@ -1,3 +1,4 @@
+use crate::tool::PixelTool;
 use crate::{Editor, controller::TaskKind};
 use egui::{Color32, Ui};
 use roko_session::Action;
@@ -6,16 +7,47 @@ impl Editor {
     pub(crate) fn inspector(&mut self, ui: &mut Ui) {
         ui.add_space(8.0);
         ui.heading("Pixel tools");
-        ui.horizontal(|ui| {
-            if ui.selectable_label(!self.eraser, "Pencil  B").clicked() {
-                self.canvas.cancel();
-                self.eraser = false;
-            }
-            if ui.selectable_label(self.eraser, "Eraser  E").clicked() {
-                self.canvas.cancel();
-                self.eraser = true;
+        ui.horizontal_wrapped(|ui| {
+            for (tool, label) in [
+                (PixelTool::Pencil, "Pencil  B"),
+                (PixelTool::Eraser, "Eraser  E"),
+                (PixelTool::Fill, "Fill  G"),
+                (PixelTool::Rectangle, "Rectangle  R"),
+            ] {
+                if ui.selectable_label(self.tool == tool, label).clicked() {
+                    self.canvas.cancel();
+                    self.tool = tool;
+                }
             }
         });
+        self.canvas.sync_selection(&self.controller);
+        if let Some(rect) = self.canvas.selection_rect(&self.controller) {
+            ui.label(format!(
+                "Region {}, {} · {} × {}",
+                rect.x, rect.y, rect.width, rect.height
+            ));
+            ui.add_enabled_ui(!self.controller.mutation_pending(), |ui| {
+                if ui.button("Fill region").clicked() {
+                    self.canvas.edit_selection(&mut self.controller, self.color);
+                }
+                if ui.button("Clear region").clicked() {
+                    self.canvas.edit_selection(&mut self.controller, [0; 4]);
+                }
+                if ui.button("Flip horizontal").clicked() {
+                    self.controller
+                        .flip(rect, roko_session::FlipAxis::Horizontal);
+                }
+                if ui.button("Flip vertical").clicked() {
+                    self.controller.flip(rect, roko_session::FlipAxis::Vertical);
+                }
+            });
+            if ui.button("Deselect  Esc").clicked() {
+                self.canvas.deselect();
+            }
+        }
+        if self.controller.pixel_job.is_some() && ui.button("Cancel operation").clicked() {
+            self.controller.cancel_pixel_job();
+        }
         ui.add_space(8.0);
         ui.label("Color");
         ui.color_edit_button_srgba_unmultiplied(&mut self.color);
@@ -42,7 +74,9 @@ impl Editor {
                 {
                     self.canvas.cancel();
                     self.color = rgba;
-                    self.eraser = false;
+                    if self.tool == PixelTool::Eraser {
+                        self.tool = PixelTool::Pencil;
+                    }
                 }
             }
         });

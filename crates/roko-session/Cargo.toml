@@ -9,6 +9,7 @@ publish.workspace = true
 roko-core.workspace = true
 roko-render.workspace = true
 roko-io.workspace = true
+roko-tools.workspace = true
 thiserror.workspace = true
 uuid = { version = "1", features = ["v4"] }
 

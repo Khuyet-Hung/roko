@@ -186,7 +186,23 @@ fn focused_text_entry_consumes_editor_shortcuts_without_document_undo_tool_switc
         false,
     );
     assert_eq!(editor.layer_name, "e");
-    assert!(!editor.eraser);
+    assert_eq!(editor.tool, crate::tool::PixelTool::Pencil);
+    frame(
+        &mut editor,
+        &ctx,
+        vec![key(Key::G, Modifiers::NONE), Event::Text("g".into())],
+        false,
+    );
+    assert_eq!(editor.tool, crate::tool::PixelTool::Pencil);
+    assert_eq!(editor.layer_name, "eg");
+    frame(
+        &mut editor,
+        &ctx,
+        vec![key(Key::R, Modifiers::NONE), Event::Text("r".into())],
+        false,
+    );
+    assert_eq!(editor.tool, crate::tool::PixelTool::Pencil);
+    assert_eq!(editor.layer_name, "egr");
     let pan = editor.canvas.view.pan;
     frame(
         &mut editor,

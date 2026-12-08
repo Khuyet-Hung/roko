@@ -18,6 +18,18 @@ mod tests;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum JobOutput {
+    Flipped {
+        version: Version,
+        layer: u64,
+        region: crate::Rect,
+        axis: crate::FlipAxis,
+        changed_pixels: u32,
+    },
+    Filled {
+        version: Version,
+        layer: u64,
+        changed_pixels: u32,
+    },
     Opened(DocumentInfo),
     Preview(Preview),
     Saved(Artifact),
@@ -181,7 +193,12 @@ impl Session {
         )
     }
 
-    fn launch(&mut self, task: Task, document: Option<DocumentRef>, open: bool) -> Result<JobRef> {
+    pub(crate) fn launch(
+        &mut self,
+        task: Task,
+        document: Option<DocumentRef>,
+        open: bool,
+    ) -> Result<JobRef> {
         let id = self
             .next_job
             .checked_add(1)
@@ -225,7 +242,7 @@ impl Session {
         })
     }
 
-    fn ensure_job_capacity(&self) -> Result<()> {
+    pub(crate) fn ensure_job_capacity(&self) -> Result<()> {
         let active = self
             .jobs
             .values()
@@ -246,6 +263,18 @@ impl Session {
 
     fn finish_output(&mut self, output: Output) -> Result<JobOutput> {
         match output {
+            Output::Flipped {
+                target,
+                layer,
+                region,
+                axis,
+                plan,
+            } => self.finish_flip(target, layer, region, axis, plan),
+            Output::Filled {
+                target,
+                layer,
+                plan,
+            } => self.finish_fill(target, layer, plan),
             Output::Opened(document) => self.adopt(document).map(JobOutput::Opened),
             Output::Preview(preview) => Ok(JobOutput::Preview(preview)),
             Output::File {

@@ -2939,6 +2939,7 @@ dependencies = [
  "roko-core",
  "roko-io",
  "roko-render",
+ "roko-tools",
  "tempfile",
  "thiserror 2.0.21",
  "uuid",

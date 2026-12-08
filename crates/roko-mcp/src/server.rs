@@ -95,7 +95,7 @@ impl HeadlessServer {
     }
 
     #[tool(
-        description = "Create a raster document, atomic batch, undo, redo or close. Use a nonzero increasing request_id and, in attached mode, the client_id from roko_session. Retry exact envelopes. Pixel writes use solid/base64 RGBA8. New edits need current revision."
+        description = "Create a raster document, atomic batch, exact layer fill, rectangle flip, undo, redo or close. Fill supports an optional region rectangle; seed must be inside it. Flip requires a region and horizontal/vertical axis. Fill/flip return jobs: poll roko_job to commit, cancel before poll to prevent commit. Use nonzero increasing request_id and attached client_id; retry exact envelopes. Pixel writes use solid/base64 RGBA8. Mutations need current revision."
     )]
     async fn roko_edit(
         &self,

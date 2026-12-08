@@ -207,10 +207,29 @@ impl Gateway {
             self.changes.ensure_capacity()?;
         }
         let status = self.session.poll_job(job)?;
-        if !before.is_terminal()
-            && let crate::JobStatus::Succeeded(crate::JobOutput::Opened(info)) = &status
-        {
-            self.changes.push(crate::Change::Updated(info.clone()));
+        if !before.is_terminal() {
+            match &status {
+                crate::JobStatus::Succeeded(crate::JobOutput::Opened(info)) => {
+                    self.changes.push(crate::Change::Updated(info.clone()))
+                }
+                crate::JobStatus::Succeeded(
+                    crate::JobOutput::Filled {
+                        version,
+                        changed_pixels,
+                        ..
+                    }
+                    | crate::JobOutput::Flipped {
+                        version,
+                        changed_pixels,
+                        ..
+                    },
+                ) if *changed_pixels > 0 => self.changes.push(crate::Change::Updated(
+                    self.session
+                        .describe(&version.document)
+                        .expect("committed pixel edit document exists"),
+                )),
+                _ => {}
+            }
         }
         Ok(status)
     }

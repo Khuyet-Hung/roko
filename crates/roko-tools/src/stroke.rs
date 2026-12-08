@@ -10,6 +10,7 @@ pub struct Stroke {
     rgba: [u8; 4],
     pixels: BTreeSet<(u32, u32)>,
     previous: Option<(i32, i32)>,
+    region: Option<Rect>,
 }
 
 impl Stroke {
@@ -27,11 +28,19 @@ impl Stroke {
             rgba,
             pixels: BTreeSet::new(),
             previous: None,
+            region: None,
         })
     }
 
     pub fn lift(&mut self) {
         self.previous = None;
+    }
+
+    pub fn with_region(mut self, region: Option<Rect>) -> Result<Self> {
+        self.region = region
+            .map(|rect| crate::region::validate(rect, self.width, self.height))
+            .transpose()?;
+        Ok(self)
     }
 
     pub fn sample(&mut self, x: u32, y: u32) -> Result<()> {
@@ -47,7 +56,12 @@ impl Stroke {
         let sy = if y < end.1 { 1 } else { -1 };
         let mut error = dx + dy;
         loop {
-            self.pixels.insert((y as u32, x as u32));
+            if self
+                .region
+                .is_none_or(|rect| crate::region::contains(rect, x as u32, y as u32))
+            {
+                self.pixels.insert((y as u32, x as u32));
+            }
             if self.pixels.len() > MAX_STROKE_PIXELS {
                 return Err(Error::Limit);
             }

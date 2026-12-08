@@ -3,9 +3,11 @@ use roko_session::{
     Preview, SessionId, Version,
 };
 use std::time::{Duration, Instant};
+mod pixel_jobs;
 
 #[derive(Clone, Copy)]
 pub(crate) enum JobKind {
+    Pixel,
     Preview,
     File,
 }
@@ -14,6 +16,8 @@ pub(crate) enum JobKind {
 mod tests;
 
 pub(crate) enum TaskKind {
+    StartPixelJob,
+    CancelPixelJob,
     Snapshot,
     Changes,
     Mutation { default_layer: bool },
@@ -42,6 +46,7 @@ pub(crate) struct Controller {
     pub pending: Vec<Task>,
     pub preview_job: Option<JobRef>,
     pub file_job: Option<JobRef>,
+    pub pixel_job: Option<JobRef>,
     pub cursor: u64,
     pub refresh: bool,
     pub saved: Vec<Version>,
@@ -65,6 +70,7 @@ impl Controller {
             pending: Vec::new(),
             preview_job: None,
             file_job: None,
+            pixel_job: None,
             cursor: 0,
             refresh: true,
             saved: Vec::new(),
@@ -84,9 +90,13 @@ impl Controller {
     }
 
     pub fn mutation_pending(&self) -> bool {
-        self.pending
-            .iter()
-            .any(|task| matches!(task.kind, TaskKind::Mutation { .. } | TaskKind::StartFile))
+        self.pixel_job.is_some()
+            || self.pending.iter().any(|task| {
+                matches!(
+                    task.kind,
+                    TaskKind::Mutation { .. } | TaskKind::StartFile | TaskKind::StartPixelJob
+                )
+            })
     }
 
     pub fn has_unsaved(&self) -> bool {
@@ -140,6 +150,7 @@ impl Controller {
         for (job, kind) in [
             (self.preview_job, JobKind::Preview),
             (self.file_job, JobKind::File),
+            (self.pixel_job, JobKind::Pixel),
         ] {
             if let Some(job) = job
                 && !self

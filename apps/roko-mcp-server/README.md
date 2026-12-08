@@ -24,6 +24,12 @@ Root phải tồn tại. Tool chỉ nhận đường dẫn tương đối forwar
 
 Stdout chỉ chứa protocol; lỗi startup ghi stderr. Client bắt đầu bằng roko_session, lấy session_id/next_request_id, đọc metadata rồi gửi mutation theo thứ tự. Poll job để commit và nhận ảnh; trước khi poll có thể cancel để tránh publish.
 
+roko_edit nhận action {"op":"fill","target":Version,"layer_id":"1","x":0,"y":0,"rgba":[75,195,255,255]}. Giữ session_id/client_id/request_id như mutation khác. Fill trả job, poll roko_job mới commit; output kind=filled có version/layer_id/changed_pixels. Nối bốn hướng và so đúng RGBA8, kể cả RGB ẩn; no-op không đổi revision/history. Stale trước commit là lỗi, không tự retry với target mới. Schema vẫn có sáu tool. Bằng chứng stdio thật và desktop: [0015](../../docs/decisions/0015-exact-flood-fill.md).
+
+Fill nhận thêm region tùy chọn {"x":1,"y":1,"width":3,"height":3}; seed phải nằm trong vùng, cả rect phải nằm trong canvas. Bỏ region hoặc null là toàn canvas. Vùng rỗng/vượt biên/overflow và seed ngoài vùng làm job failed INVALID_RECT trước no-op. Region thuộc từng request, không đặt selection shared giữa client. Xem [0017](../../docs/decisions/0017-rectangle-mask.md).
+
+roko_edit thêm action {"op":"flip","target":Version,"layer_id":"1","region":{"x":1,"y":1,"width":3,"height":2},"axis":"horizontal"}. Axis nhận horizontal hoặc vertical; region bắt buộc trong canvas. Poll trả kind=flipped, version/layer_id/region/axis/changed_pixels. Pixel RGBA được giữ chính xác, no-op giữ revision/history/redo, stale/cancel/replay như Fill. Hợp đồng và transport tests: [0018](../../docs/decisions/0018-region-flip.md).
+
 ## Kiểm chứng
 
 Attached tests cần host binary cùng target directory: chạy cargo build --locked -p roko-session-host trước khi test riêng package MCP. cargo test --workspace tự build cả hai binary. Trên Windows không ghi đè server EXE đang được client giữ mở; có thể đặt CARGO_TARGET_DIR=.local/target-m3a-check. Test DACL cần ngữ cảnh user ngoài sandbox tự thêm ACE, không cần quyền administrator.

@@ -13,6 +13,12 @@ pub struct Request {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Action {
+    Flip {
+        target: Version,
+        layer: u64,
+        region: crate::Rect,
+        axis: crate::FlipAxis,
+    },
     Create {
         document_id: String,
         width: u32,
@@ -36,6 +42,14 @@ pub enum Action {
     },
     Preview {
         target: Version,
+    },
+    Fill {
+        target: Version,
+        layer: u64,
+        x: u32,
+        y: u32,
+        rgba: [u8; 4],
+        region: Option<crate::Rect>,
     },
     Save {
         target: Version,
@@ -97,6 +111,8 @@ impl Request {
             | Action::Undo { target }
             | Action::Redo { target }
             | Action::Preview { target }
+            | Action::Fill { target, .. }
+            | Action::Flip { target, .. }
             | Action::Save { target, .. }
             | Action::Export { target, .. } => Some(target),
             _ => None,

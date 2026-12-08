@@ -4,6 +4,7 @@ mod editor;
 mod observation;
 mod panels;
 mod requests;
+mod tool;
 mod viewport;
 pub use editor::Editor;
 pub use observation::FrameObservation;

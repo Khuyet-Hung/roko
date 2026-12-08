@@ -1,6 +1,6 @@
 # roko-session
 
-Trạng thái: active từ M2a; có gateway multi-client và owner thread M3a. Sở hữu document đang mở, lifecycle, dispatch command, request deduplication và các job qua core/render/io. CLI và MCP headless đã dùng Session; desktop và MCP attached chưa triển khai.
+Trạng thái: active từ M2a; có gateway multi-client và owner thread M3a. Sở hữu document đang mở, lifecycle, dispatch command, request deduplication và các job qua core/render/io/tools. CLI, desktop, MCP headless và attached dùng chung Session.
 
 ## API sử dụng
 
@@ -14,9 +14,11 @@ Trạng thái: active từ M2a; có gateway multi-client và owner thread M3a. S
 | poll_job / poll_jobs | Nhận kết quả worker và commit file/document mở mới trên owner |
 | job_is_settled | Trạng thái terminal, worker kết thúc và kết quả đã được nhận/dọn |
 
-Create trả Reply::Document. Edit/Undo/Redo trả Reply::Edited. Open/Preview/Save/Export trả Reply::Job. Close/Cancel/Forget trả receipt tương ứng. Các request mutation mang Version cần đúng namespace, generation và revision. Adapter dùng Command/Rect được re-export từ session.
+Create trả Reply::Document. Edit/Undo/Redo trả Reply::Edited. Open/Preview/Save/Export/Fill/Flip trả Reply::Job. Close/Cancel/Forget trả receipt tương ứng. Các request mutation mang Version cần đúng namespace, generation và revision. Adapter dùng Command/Rect được re-export từ session.
 
-Caller phải poll để nhận kết quả và publish; việc worker chạy xong tự nó không ghi file đích. JobStatus có Queued/Running/Succeeded/Failed/Cancelled. Succeeded mang Opened, Preview, Saved hoặc Exported. Preview chứa RGBA8 và PNG encode trên worker ở tỉ lệ 1x, kích thước và Version; bytes dùng Arc, không có mảng pixel JSON. Artifact có path tuyệt đối và Version của snapshot đã xuất.
+Fill pin Version/layer/seed/RGBA8, tính vùng nối trên tools worker. Poll kiểm tra Version lần nữa và commit qua validated command API thành một undo group. JobOutput::Filled trả version/layer/changed_pixels. Cùng màu là no-op; lỗi stale không tự retry; cancel trước poll ngăn commit. Xem [0015](../../docs/decisions/0015-exact-flood-fill.md).
+
+Caller phải poll để nhận kết quả và publish; việc worker chạy xong tự nó không ghi file đích hoặc commit Fill/Flip. JobStatus có Queued/Running/Succeeded/Failed/Cancelled. Succeeded mang Opened, Preview, Saved, Exported, Filled hoặc Flipped. Preview chứa RGBA8 và PNG encode trên worker ở tỉ lệ 1x, kích thước và Version; bytes dùng Arc, không có mảng pixel JSON. Artifact có path tuyệt đối và Version của snapshot đã xuất.
 
 Cancel thành công cấm publish, nhưng CPU/IO có thể chạy nốt tới điểm kiểm tra tiếp theo. Poll tới settled hoặc Forget sau khi worker kết thúc để dọn output. UI tương lai poll theo vòng sự kiện; CLI hiện chờ bằng vòng poll vì bản thân CLI không có input UI cần giữ phản hồi.
 

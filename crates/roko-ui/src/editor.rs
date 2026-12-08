@@ -1,3 +1,4 @@
+use crate::tool::PixelTool;
 use crate::{canvas::Canvas, controller::Controller};
 use egui::{Color32, Key, Modifiers, Ui};
 use roko_session::{ClientId, GatewayHandle, SessionId};
@@ -10,7 +11,7 @@ pub struct Editor {
     pub(crate) controller: Controller,
     pub(crate) canvas: Canvas,
     pub(crate) color: [u8; 4],
-    pub(crate) eraser: bool,
+    pub(crate) tool: PixelTool,
     pub(crate) endpoint: PathBuf,
     pub(crate) root: PathBuf,
     pub(crate) file_path: String,
@@ -34,7 +35,7 @@ impl Editor {
             controller: Controller::new(handle, session, client),
             canvas: Canvas::default(),
             color: [75, 195, 255, 255],
-            eraser: false,
+            tool: PixelTool::Pencil,
             endpoint,
             root,
             file_path: "project.roko".into(),
@@ -88,7 +89,7 @@ impl Editor {
             .show(ui, |ui| {
                 ui.add_enabled_ui(!self.new_open && !self.close_doc, |ui| {
                     self.canvas
-                        .show(ui, &mut self.controller, self.color, self.eraser)
+                        .show(ui, &mut self.controller, self.color, self.tool)
                 });
             });
         self.dialogs(ui.ctx());
@@ -131,14 +132,23 @@ impl Editor {
         }
         if ctx.input(|input| input.key_pressed(Key::B)) {
             self.canvas.cancel();
-            self.eraser = false;
+            self.tool = PixelTool::Pencil;
         }
         if ctx.input(|input| input.key_pressed(Key::E)) {
             self.canvas.cancel();
-            self.eraser = true;
+            self.tool = PixelTool::Eraser;
+        }
+        if ctx.input(|input| input.key_pressed(Key::G)) {
+            self.canvas.cancel();
+            self.tool = PixelTool::Fill;
+        }
+        if ctx.input(|input| input.key_pressed(Key::R)) {
+            self.canvas.cancel();
+            self.tool = PixelTool::Rectangle;
         }
         if ctx.input(|input| input.key_pressed(Key::Escape)) {
             self.canvas.cancel();
+            self.canvas.deselect();
         }
         let pan = ctx.input(|input| {
             egui::vec2(

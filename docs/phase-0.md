@@ -89,6 +89,8 @@ Nghiệm thu: sửa bằng tay và MCP cho kết quả nhất quán, preview ph�
 
 Thêm palette, selection/fill, frame/cel, timing, onion skin và spritesheet + metadata. Đưa CI vào cùng lúc Cargo workspace xuất hiện; tăng kiểm tra theo tính năng thực tế.
 
+Đợt đầu M4 ngày 2026-12-08 đã có Fill/G: bốn hướng, đúng RGBA8 trên layer được chọn, worker tính plan rồi owner poll kiểm tra revision và commit một undo group. UI/MCP dùng chung Action::Fill; no-op giữ history/redo, stale/cancel không sửa. Baseline 134 test đạt, một benchmark ignored; MCP stdio headless/attached thật, desktop DX12 125% G/click/undo/redo/save/export và zoom 12→13/pan đã kiểm chứng. PNG UI/MCP cùng hash và đúng từng pixel. Planning toàn canvas 1024×1024 release đo một lần 48.2907 ms; chưa phải latency desktop. Chi tiết và artifact ở [0015](decisions/0015-exact-flood-fill.md). Đợt tiếp có Rectangle/R, Fill/Clear region qua session và Esc; desktop/PNG/MCP cùng hash đã kiểm chứng, baseline hiện tại 138 test đạt (0016). Đợt 0017 đã thêm mask chữ nhật cho Pencil/Eraser/flood Fill, giữ vùng qua tool/revision; baseline hiện tại 144 test đạt. UI thật và MCP headless/attached đã kiểm chứng, PNG đúng từng pixel. Đợt 0018 đã thêm lật ngang/dọc rectangle qua worker/session/UI/MCP, 151 test đạt và PNG đúng từng pixel. Vùng chọn vẫn là overlay tạm; rotate/move/resize và clipboard chưa triển khai. Palette có lưu trong project, frame/cel/timing, onion skin, tag và spritesheet chưa triển khai; M4 chưa hoàn thành toàn bộ.
+
 ## Phân vai công việc
 
 Architecture: ranh giới module và quyết định kỹ thuật. Core: dữ liệu/lệnh/history. UI: thao tác và preview. MCP: giao thức và kết nối AI. Verification: kiểm chứng artifact và hồi quy.

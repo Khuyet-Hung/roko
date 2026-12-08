@@ -13,9 +13,13 @@ cargo run --locked -p roko-desktop -- --root .local/workspace
 
 Bản đã build trong đợt kiểm chứng hiện tại nằm ở .local/target-m3a-check/debug/roko-desktop.exe; chạy với --root <existing-directory>. Không có document demo được tạo tự động.
 
-New tạo canvas và layer đầu. Pencil B, Eraser E, palette/color picker, chọn/add layer, undo Ctrl+Z và redo Ctrl+Shift+Z/Ctrl+Y. Wheel zoom quanh con trỏ; nút giữa hoặc phím mũi tên pan. Zoom nguyên theo physical pixel, grid tùy chọn. File path trên toolbar là relative trong root; Save dùng .roko, Export PNG đổi đuôi thành .png. Open không nhận bản document ID trùng đang mở. Lỗi được hiện trên status, không giả báo lưu thành công.
+New tạo canvas và layer đầu. Pencil B, Eraser E, Fill G, palette/color picker, chọn/add layer, undo Ctrl+Z và redo Ctrl+Shift+Z/Ctrl+Y. Fill một click trên layer được chọn, đúng RGBA8 và nối bốn hướng; worker chạy rồi owner commit một undo group. Cancel fill yêu cầu hủy trước commit; stale hiện lỗi và không tự retry. Wheel zoom quanh con trỏ; nút giữa hoặc phím mũi tên pan. Zoom nguyên theo physical pixel, grid tùy chọn. File path trên toolbar là relative trong root; Save dùng .roko, Export PNG đổi đuôi thành .png. Open không nhận bản document ID trùng đang mở. Lỗi được hiện trên status, không giả báo lưu thành công.
 
 Project đã lưu không chứa undo history, theo format v1. Dirty document được đánh dấu *. UI xác nhận trước đóng document/ứng dụng nếu chưa lưu; không có autosave/recovery. Save snapshot cũ không đánh dấu revision mới sạch.
+
+Rectangle R: kéo chọn vùng (gồm hai pixel đầu/cuối), Fill region tô cả vùng bằng màu hiện tại, Clear region xóa RGBA về 0; mỗi thao tác là một undo group. B/E/G giữ vùng và giới hạn Pencil/Eraser/flood Fill bên trong. Esc bỏ chọn. Vùng hoàn tất giữ qua revision, mất khi đổi document/generation/layer, không lưu vào project. Gesture đang kéo vẫn bị hủy khi revision đổi. Chỉ chọn không làm tài liệu dirty. Chi tiết: [0016](../../docs/decisions/0016-rectangle-region.md), [0017](../../docs/decisions/0017-rectangle-mask.md).
+
+Flip horizontal/Flip vertical lật đúng RGBA của layer được chọn trong rectangle, gồm RGB ẩn. Worker tính rồi owner commit thành một undo group; vùng đối xứng là no-op. Cancel operation dùng chung cho Fill/Flip. Vùng chọn giữ nguyên sau lật. Chi tiết/bằng chứng: [0018](../../docs/decisions/0018-region-flip.md).
 
 ## Kết nối AI vào cửa sổ này
 

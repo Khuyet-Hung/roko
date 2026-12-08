@@ -8,7 +8,7 @@
     { "name": "roko-session-host", "path": "apps/roko-session-host", "status": "active", "internal": ["roko-session", "roko-bridge"], "external": ["tempfile", "serde_json"] },
     { "name": "roko-cli", "path": "apps/roko-cli", "status": "active", "internal": ["roko-session"], "external": [] },
     { "name": "roko-check", "path": "tools/roko-check", "status": "active", "internal": [], "external": ["serde", "serde_json", "ra-ap-rustc_lexer"] },
-    { "name": "roko-session", "path": "crates/roko-session", "status": "active", "internal": ["roko-core", "roko-render", "roko-io"], "external": ["thiserror", "uuid", "tempfile"] },
+    { "name": "roko-session", "path": "crates/roko-session", "status": "active", "internal": ["roko-core", "roko-render", "roko-io", "roko-tools"], "external": ["thiserror", "uuid", "tempfile"] },
     { "name": "roko-bridge", "path": "crates/roko-bridge", "status": "active", "internal": ["roko-session"], "external": ["serde", "serde_json", "schemars", "base64", "tempfile", "getrandom", "subtle", "windows-permissions", "rustix"] },
     { "name": "roko-tools", "path": "crates/roko-tools", "status": "active", "internal": ["roko-core"], "external": [] },
     { "name": "roko-ui", "path": "crates/roko-ui", "status": "active", "internal": ["roko-session", "roko-tools"], "external": ["egui", "tempfile"] },

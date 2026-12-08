@@ -86,18 +86,27 @@ impl Session {
                 Ok(Reply::Document(self.adopt(document)?))
             }
             Action::Open { path } => self.launch_open(path).map(Reply::Job),
-            Action::Edit { target, commands } => {
-                self.validate(target)?;
-                let entry = self
-                    .documents
-                    .get_mut(&target.document.document_id)
-                    .expect("validated document");
-                let revision = entry.document.apply(target.revision, commands.clone())?;
-                Ok(Reply::Edited(Version {
-                    document: target.document.clone(),
-                    revision,
-                }))
-            }
+            Action::Flip {
+                target,
+                layer,
+                region,
+                axis,
+            } => self
+                .launch_flip(target, *layer, *region, *axis)
+                .map(Reply::Job),
+            Action::Edit { target, commands } => self
+                .apply_commands(target, commands.clone())
+                .map(Reply::Edited),
+            Action::Fill {
+                target,
+                layer,
+                x,
+                y,
+                rgba,
+                region,
+            } => self
+                .launch_fill(target, *layer, *x, *y, *rgba, *region)
+                .map(Reply::Job),
             Action::Undo { target } | Action::Redo { target } => {
                 self.validate(target)?;
                 let entry = self
@@ -136,6 +145,23 @@ impl Session {
                 Ok(Reply::Forgotten(*job))
             }
         }
+    }
+
+    pub(crate) fn apply_commands(
+        &mut self,
+        target: &Version,
+        commands: Vec<crate::Command>,
+    ) -> Result<Version> {
+        self.validate(target)?;
+        let entry = self
+            .documents
+            .get_mut(&target.document.document_id)
+            .expect("validated document");
+        let revision = entry.document.apply(target.revision, commands)?;
+        Ok(Version {
+            document: target.document.clone(),
+            revision,
+        })
     }
 
     pub(crate) fn resolve(&self, target: &DocumentRef) -> Result<&OpenDocument> {

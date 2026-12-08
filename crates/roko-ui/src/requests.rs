@@ -118,12 +118,20 @@ impl Controller {
                     match job_kind {
                         JobKind::Preview => self.preview_job = None,
                         JobKind::File => self.file_job = None,
+                        JobKind::Pixel => self.pixel_job = None,
                     }
                 }
                 return;
             }
         };
         match (kind, response) {
+            (TaskKind::CancelPixelJob, GatewayResponse::Reply(Reply::Cancelled(_))) => {
+                self.message = "Operation cancelled".into();
+            }
+            (TaskKind::StartPixelJob, GatewayResponse::Reply(Reply::Job(job))) => {
+                self.pixel_job = Some(job);
+                self.message = "Operation running".into();
+            }
             (TaskKind::Snapshot, GatewayResponse::Snapshot { cursor, documents }) => {
                 if cursor >= self.cursor {
                     self.cursor = cursor;
@@ -185,8 +193,21 @@ impl Controller {
                     match job_kind {
                         JobKind::Preview => self.preview_job = None,
                         JobKind::File => self.file_job = None,
+                        JobKind::Pixel => self.pixel_job = None,
                     }
                     match status {
+                        JobStatus::Succeeded(JobOutput::Filled {
+                            version,
+                            changed_pixels,
+                            ..
+                        }) => {
+                            self.finish_pixel_edit(version, changed_pixels, "Fill");
+                        }
+                        JobStatus::Succeeded(JobOutput::Flipped {
+                            version,
+                            changed_pixels,
+                            ..
+                        }) => self.finish_pixel_edit(version, changed_pixels, "Flip"),
                         JobStatus::Succeeded(JobOutput::Preview(preview)) => {
                             if Some(&preview.version) == self.current().map(|info| &info.version) {
                                 self.preview = Some(preview);

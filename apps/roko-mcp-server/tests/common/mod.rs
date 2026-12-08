@@ -1,4 +1,5 @@
 use base64::{Engine, engine::general_purpose::STANDARD};
+pub mod host;
 use rmcp::{
     ClientLifecycleMode, ClientServiceExt, RoleClient,
     model::{CallToolRequestParams, CallToolResult, ProtocolVersion},

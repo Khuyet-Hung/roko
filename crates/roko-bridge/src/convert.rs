@@ -20,6 +20,45 @@ pub fn number(value: &str) -> Result<u64, Fault> {
 pub fn edit(input: EditAction, session: SessionId) -> Result<roko_session::Action, Fault> {
     use roko_session::Action;
     Ok(match input {
+        EditAction::Flip {
+            target: input,
+            layer_id,
+            region,
+            axis,
+        } => Action::Flip {
+            target: target(input, session)?,
+            layer: number(&layer_id)?,
+            region: Rect {
+                x: region.x,
+                y: region.y,
+                width: region.width,
+                height: region.height,
+            },
+            axis: match axis {
+                FlipAxisInput::Horizontal => roko_session::FlipAxis::Horizontal,
+                FlipAxisInput::Vertical => roko_session::FlipAxis::Vertical,
+            },
+        },
+        EditAction::Fill {
+            target: input,
+            layer_id,
+            x,
+            y,
+            rgba,
+            region,
+        } => Action::Fill {
+            target: target(input, session)?,
+            layer: number(&layer_id)?,
+            x,
+            y,
+            rgba,
+            region: region.map(|rect| Rect {
+                x: rect.x,
+                y: rect.y,
+                width: rect.width,
+                height: rect.height,
+            }),
+        },
         EditAction::Create {
             document_id,
             width,

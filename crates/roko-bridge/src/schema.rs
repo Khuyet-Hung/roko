@@ -48,6 +48,20 @@ pub type FileInput = Mutation<FileAction>;
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum EditAction {
+    Flip {
+        target: Target,
+        layer_id: String,
+        region: RectInput,
+        axis: FlipAxisInput,
+    },
+    Fill {
+        target: Target,
+        layer_id: String,
+        x: u32,
+        y: u32,
+        rgba: [u8; 4],
+        region: Option<RectInput>,
+    },
     Create {
         document_id: String,
         width: u32,
@@ -128,6 +142,13 @@ pub struct RectInput {
     pub y: u32,
     pub width: u32,
     pub height: u32,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum FlipAxisInput {
+    Horizontal,
+    Vertical,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]

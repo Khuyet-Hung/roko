@@ -64,6 +64,8 @@ fn pixel(color: [u8; 4]) -> Command {
     }
 }
 
+mod fill;
+mod flip;
 mod preview;
 
 #[test]
@@ -206,7 +208,12 @@ fn canvas_frame(
     };
     let mut output = ctx.run_ui(input, |ui| {
         egui::CentralPanel::default().show(ui, |ui| {
-            canvas.show(ui, controller, [255, 0, 0, 255], false)
+            canvas.show(
+                ui,
+                controller,
+                [255, 0, 0, 255],
+                crate::tool::PixelTool::Pencil,
+            )
         });
     });
     output.textures_delta.clear();

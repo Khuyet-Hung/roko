@@ -15,7 +15,7 @@ roko/
     roko-io/              project format và codec/export
     roko-session/         document owner, jobs, revision/request lifecycle
     roko-bridge/          IPC authenticated và schema/convert/output dùng chung
-    roko-tools/           stroke pencil/eraser tạo command
+    roko-tools/           stroke pencil/eraser, masked fill và flip rectangle tạo command
     roko-ui/              canvas/panel/input; timeline giai đoạn sau
     roko-mcp/             adapter MCP và schema
     roko-vfx/             thuật toán VFX giai đoạn sau
@@ -50,7 +50,7 @@ Bridge active theo [0006](decisions/0006-attached-bridge-implementation.md), ph�
 | core | Không có | UI, MCP, filesystem, GPU hoặc provider AI |
 | render | core | Sở hữu mutable document, lệnh chỉnh sửa |
 | io | core, render | Session lifecycle, UI hoặc transport |
-| session | core, render, io | Giao diện UI hoặc định dạng protocol MCP |
+| session | core, render, io, tools | Giao diện UI hoặc định dạng protocol MCP |
 | tools | core | Document owner, file IO hoặc transport |
 | ui | session, tools | Tự sửa document storage hoặc tự lưu project |
 | bridge | session | Mutable document riêng hoặc kiểu MCP/GUI |

@@ -36,6 +36,12 @@ M2a bổ sung SessionId UUID, DocumentRef có generation và Version có revisio
 
 Layer chia sẻ dense pixel buffer bất biến bằng Arc; sửa dùng copy-on-write. Snapshot cho worker giữ đúng revision mà không clone toàn raster trên owner. Open/read, render, encode và sync file tạm chạy trên worker. Session poll tiếp nhận kết quả và commit staged file hoặc document mở mới. Cancel trước commit cấm publish. Đây chưa phải storage tile, GPU hoặc đảm bảo độ trễ UI đã đo.
 
+Fill M4 theo [0015](decisions/0015-exact-flood-fill.md): session phụ thuộc tools để tính vùng nối bốn hướng, đúng RGBA8 trên snapshot worker. Poll owner kiểm tra lại Version rồi commit một WritePixels qua cùng validated command API; không có mutation trên worker. No-op giữ revision/history/redo; cancel trước commit ngăn sửa; stale trả lỗi, không tự rebase. UI và MCP dùng Action::Fill/JobOutput::Filled chung, gateway phát Updated đúng một lần khi có pixel thay đổi.
+
+Rectangle region theo [0016](decisions/0016-rectangle-region.md), mở rộng bởi [0017](decisions/0017-rectangle-mask.md), là overlay UI tạm gắn DocumentRef/generation/layer. Geometry hoàn tất giữ qua revision/tool; gesture vẫn pin Version. Stroke lọc từng pixel Bresenham theo mask; Fill nhận region tùy chọn và worker giới hạn duyệt vùng trước owner commit. Fill/Clear region gửi một WritePixels qua session; MCP dùng batch/solid rect hoặc fill.region. Không đổi core/project v1 và không có shared selection giữa client.
+
+Flip horizontal/vertical theo [0018](decisions/0018-region-flip.md) tính hoán vị RGBA trên tools worker, nhận Action::Flip và trả JobOutput::Flipped. Owner poll kiểm tra Version rồi commit một WritePixels; no-op giữ revision/history/redo, không phát event. UI/MCP dùng chung contract và slot pixel job/cancel của UI phục vụ cả Fill/Flip. Không thay format hoặc tăng giới hạn bộ nhớ.
+
 MCP headless dùng rmcp với stdio bounded line 24 MiB; sáu tool vào cùng session owner, ảnh preview là PNG image content do IO/session worker encode. Tool file bị giới hạn trong root cấu hình. Schema dùng decimal-string cho u64 và base64/solid region cho pixel. Xem quyết định 0004 để biết lỗi, replay, path policy và giới hạn.
 
 Bridge M3b nhận stdio qua sidecar --connect rồi chuyển lệnh tới owner qua IPC authenticated. M3c đã kiểm chứng raw MCP client/process sidecar sửa document đang hiển thị trong desktop thật. Headless --root vẫn có owner độc lập. Native Codex attached đã có bằng chứng trực tiếp M3d ở 0008; raw client trước đó là bằng chứng độc lập.

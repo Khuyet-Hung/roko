@@ -1,5 +1,5 @@
 use crate::{Artifact, Error, Preview, Result, Version};
-use roko_core::Document;
+use roko_core::{Document, Rect};
 use roko_io::PreparedFile;
 use std::{
     path::PathBuf,
@@ -10,6 +10,22 @@ use std::{
 mod measurements;
 
 pub(crate) enum Task {
+    Flip {
+        document: Document,
+        target: Version,
+        layer: u64,
+        region: Rect,
+        axis: crate::FlipAxis,
+    },
+    Fill {
+        document: Document,
+        target: Version,
+        layer: u64,
+        x: u32,
+        y: u32,
+        rgba: [u8; 4],
+        region: Option<Rect>,
+    },
     Open(PathBuf),
     Preview {
         document: Document,
@@ -24,6 +40,18 @@ pub(crate) enum Task {
 }
 
 pub(crate) enum Output {
+    Flipped {
+        target: Version,
+        layer: u64,
+        region: Rect,
+        axis: crate::FlipAxis,
+        plan: roko_tools::FlipPlan,
+    },
+    Filled {
+        target: Version,
+        layer: u64,
+        plan: roko_tools::FillPlan,
+    },
     Opened(Document),
     Preview(Preview),
     File {
@@ -39,6 +67,32 @@ impl Task {
             return Err(Error::Cancelled);
         }
         let output = match self {
+            Self::Flip {
+                document,
+                target,
+                layer,
+                region,
+                axis,
+            } => Output::Flipped {
+                plan: roko_tools::flip_region(&document, layer, region, axis)?,
+                target,
+                layer,
+                region,
+                axis,
+            },
+            Self::Fill {
+                document,
+                target,
+                layer,
+                x,
+                y,
+                rgba,
+                region,
+            } => Output::Filled {
+                plan: roko_tools::flood_fill_in(&document, layer, x, y, rgba, region)?,
+                target,
+                layer,
+            },
             Self::Open(path) => Output::Opened(roko_io::load_project(path)?),
             Self::Preview { document, version } => {
                 let rgba = roko_render::composite(&document);

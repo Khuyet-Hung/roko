@@ -1,4 +1,6 @@
 mod paint;
+mod selection;
+use crate::tool::PixelTool;
 use crate::{controller::Controller, viewport::Viewport};
 use egui::{
     Color32, Event, Pos2, Rect, Sense, Stroke as Border, StrokeKind, TextureHandle, Ui, Vec2,
@@ -21,6 +23,8 @@ pub(crate) struct Canvas {
     panning: bool,
     blocked: bool,
     pub grid: bool,
+    selection: Option<selection::Region>,
+    selecting: bool,
 }
 
 impl Canvas {
@@ -32,6 +36,10 @@ impl Canvas {
     }
 
     pub fn cancel(&mut self) {
+        if self.selecting {
+            self.selection = None;
+            self.selecting = false;
+        }
         self.gesture = None;
         self.blocked = true;
     }
@@ -40,12 +48,19 @@ impl Canvas {
         self.gesture.is_some()
     }
 
-    pub fn show(&mut self, ui: &mut Ui, controller: &mut Controller, color: [u8; 4], eraser: bool) {
+    pub fn show(
+        &mut self,
+        ui: &mut Ui,
+        controller: &mut Controller,
+        color: [u8; 4],
+        tool: PixelTool,
+    ) {
         self.painted = false;
         let (area, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
         let painter = ui.painter_at(area);
         painter.rect_filled(area, 0.0, Color32::from_rgb(22, 24, 29));
         let Some(info) = controller.current().cloned() else {
+            self.deselect();
             painter.text(
                 area.center(),
                 egui::Align2::CENTER_CENTER,
@@ -57,6 +72,7 @@ impl Canvas {
             return;
         };
         let dimensions = [info.width, info.height];
+        self.sync_selection(controller);
         let dpi = ui.ctx().pixels_per_point();
         let (middle_pressed, middle_down, delta, pointer, scroll, focused) = ui.input(|input| {
             (
@@ -135,12 +151,41 @@ impl Canvas {
                         && let Some((x, y)) = self.view.pixel(pos, canvas, dimensions, dpi)
                         && let Some(layer) = controller.layer
                     {
+                        if tool == PixelTool::Rectangle {
+                            self.start_selection(info.version.clone(), layer, (x, y));
+                            continue;
+                        }
+                        let mask = self.selection_rect(controller);
+                        if mask.is_some_and(|rect| {
+                            x < rect.x
+                                || y < rect.y
+                                || x >= rect.x + rect.width
+                                || y >= rect.y + rect.height
+                        }) {
+                            self.blocked = true;
+                            continue;
+                        }
+                        if tool == PixelTool::Fill {
+                            if mask.is_some() {
+                                controller.fill_in(x, y, color, mask);
+                            } else {
+                                controller.fill(x, y, color);
+                            }
+                            self.blocked = true;
+                            continue;
+                        }
                         match Stroke::new(
                             info.width,
                             info.height,
                             layer,
-                            if eraser { [0; 4] } else { color },
-                        ) {
+                            if tool == PixelTool::Eraser {
+                                [0; 4]
+                            } else {
+                                color
+                            },
+                        )
+                        .and_then(|stroke| stroke.with_region(mask))
+                        {
                             Ok(mut stroke) => match stroke.sample(x, y) {
                                 Ok(()) => {
                                     self.gesture = Some(Gesture {
@@ -155,6 +200,7 @@ impl Canvas {
                     }
                 }
                 Event::PointerMoved(pos) => {
+                    self.update_selection(pos, canvas, dimensions, dpi);
                     self.sample(pos, area, canvas, dimensions, dpi, controller)
                 }
                 Event::PointerButton {
@@ -163,6 +209,8 @@ impl Canvas {
                     pressed: false,
                     ..
                 } => {
+                    self.update_selection(pos, canvas, dimensions, dpi);
+                    self.selecting = false;
                     self.sample(pos, area, canvas, dimensions, dpi, controller);
                     if let Some(gesture) = self.gesture.take() {
                         if enabled && Some(gesture.version) == controller.version() {
@@ -189,8 +237,10 @@ impl Canvas {
         }
         if !ui.input(|input| input.pointer.button_down(egui::PointerButton::Primary)) {
             self.blocked = false;
+            self.selecting = false;
         }
         let pixel_size = self.view.zoom as f32 / dpi;
+        self.paint_selection(&painter, canvas, pixel_size, dpi);
         if let Some(gesture) = &self.gesture {
             let color = gesture.stroke.color();
             for (x, y) in gesture.stroke.pixels() {

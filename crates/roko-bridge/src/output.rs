@@ -55,7 +55,23 @@ pub fn job(job: JobRef, status: JobStatus, settled: bool) -> Response {
         JobStatus::Failed(error) => ("failed", Fault::from(error).json()),
         JobStatus::Succeeded(output) => {
             let data = match output {
+                JobOutput::Filled {
+                    version: target,
+                    layer,
+                    changed_pixels,
+                } => {
+                    json!({"kind":"filled","version":version(&target),"layer_id":layer.to_string(),"changed_pixels":changed_pixels})
+                }
                 JobOutput::Opened(document) => json!({"kind":"opened","document":info(&document)}),
+                JobOutput::Flipped {
+                    version: target,
+                    layer,
+                    region,
+                    axis,
+                    changed_pixels,
+                } => {
+                    json!({"kind":"flipped","version":version(&target),"layer_id":layer.to_string(),"region":{"x":region.x,"y":region.y,"width":region.width,"height":region.height},"axis":match axis{roko_session::FlipAxis::Horizontal=>"horizontal",roko_session::FlipAxis::Vertical=>"vertical"},"changed_pixels":changed_pixels})
+                }
                 JobOutput::Preview(preview) => {
                     response.image = Some(preview.png);
                     json!({"kind":"preview","version":version(&preview.version),"width":preview.width,"height":preview.height,"scale":1,"mime_type":"image/png"})
