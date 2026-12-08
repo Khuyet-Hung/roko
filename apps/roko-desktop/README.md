@@ -28,3 +28,17 @@ Mặc định Windows chỉ chọn DX12 trong wgpu. Dò tất cả backend mặc
 Đã thao tác cửa sổ thật bằng computer-use: tạo/vẽ/eraser/undo/redo, tên layer Unicode, chọn layer/màu, save/export/open, lỗi mở trùng, wheel zoom 12→13, arrow pan, grid/transparency và đóng sạch exit 0. MCP stdio thật sửa vùng 3×3 trên cùng document, UI lên revision 8; UI export và MCP PNG cùng SHA256. Project mở lại giữ hình/layer/revision; zoom/pan/grid không đổi file PNG.
 
 Fixture riêng tại .local/desktop-smoke, PNG/transcript tại .local/desktop-evidence, ngoài production workflow. scripts/verify-desktop-mcp.ps1 yêu cầu cửa sổ đang mở và document test được tạo từ UI; không thay thế native Codex attached/M3d. IME composition thực, tablet/pressure, DPI monitor khác và performance/UI latency chưa kiểm chứng. Chi tiết: [0007](../../docs/decisions/0007-desktop-pixel-editor.md).
+
+## Đo workload desktop
+
+Dùng cửa sổ riêng, root riêng và session rỗng. Giữ phiên roko_editor native hiện tại khi chạy phép đo. Build release trong target directory riêng nếu EXE debug đang được client giữ mở:
+
+```powershell
+$env:CARGO_TARGET_DIR = '.local/target-m3a-check'
+cargo build --release --locked --offline -p roko-desktop -p roko-mcp-server
+./scripts/measure-desktop.ps1 -Endpoint <descriptor-của-desktop-riêng> -Server .local/target-m3a-check/release/roko-mcp-server.exe -DesktopProcessId <PID-desktop-đó> -OutputDirectory .local/performance-evidence/release -BuildProfile release
+```
+
+Script tạo bốn case canvas/layer, warmup rồi lưu raw samples edit ack/preview PNG, sampled working set, process lifetime peak working set và binary hash. Caller phải ghép đúng descriptor và PID. Tạo session desktop mới cho mỗi run; không dùng document đang làm việc. Các phép đo không bao gồm GPU FPS hoặc input-to-photon latency. Khi thất bại, report giữ target/job chưa cleanup để review; không tự khẳng định mutation chưa chạy. Phương pháp, baseline và giới hạn ở [0009](../../docs/decisions/0009-desktop-workload-and-input.md).
+
+Harness retry nguyên envelope một lần khi gặp OUTCOME_UNKNOWN trên cùng sidecar/client/session và ghi transport_retries. Measured RPC gồm thời gian hai attempt; lỗi còn lại vẫn dừng run. PNG từng case được lưu sau cửa sổ đo preview để kiểm chứng độc lập. Release baseline cuối và kiểm tra UniKey nằm ở 0009; native debug hiện tại không được tự thay bằng bản release.

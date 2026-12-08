@@ -100,7 +100,12 @@ impl Controller {
         let response = match result {
             Ok(response) => response,
             Err(error) => {
-                if error.code == "RESYNC_REQUIRED" {
+                if error.code == "RESYNC_REQUIRED"
+                    || (matches!(
+                        error.code,
+                        "STALE_REVISION" | "UNKNOWN_DOCUMENT" | "STALE_DOCUMENT"
+                    ) && matches!(kind, TaskKind::StartPreview))
+                {
                     self.refresh = true;
                     return;
                 }

@@ -64,6 +64,8 @@ fn pixel(color: [u8; 4]) -> Command {
     }
 }
 
+mod preview;
+
 #[test]
 fn controller_observes_another_client_and_drops_obsolete_preview_versions() {
     let root = tempfile::tempdir().unwrap();

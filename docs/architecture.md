@@ -59,3 +59,5 @@ Mặc định ứng dụng đóng vai MCP server cho AI client bên ngoài. Chư
 ## M3d — Resources cho AI
 
 Attached MCP đã có read-only resources qua bridge: roko://session/snapshot lấy cursor/documents atomically; roko://session/changes?cursor=<u64> trả event metadata sau cursor. Ring 256 entries, RESYNC_REQUIRED khi cursor cũ và INVALID_CURSOR khi vượt hiện tại. TTL 0/private, không pixel, không cấp mutation ID hoặc commit job. Headless giữ tools-only. Chi tiết ở [0008](decisions/0008-attached-change-resources.md). Native Codex attached và resources đã có tool call trực tiếp, UI undo/native redo cùng owner và PNG preview/export cùng hash theo 0008; desktop/raw IPC đã kiểm chứng M3c.
+
+UI xử lý STALE_REVISION của StartPreview nền bằng snapshot mới; không coi đó là mutation thất bại và không gửi lại edit. Lỗi stale của mutation vẫn hiển thị. Hợp đồng cùng owner/version và namespace request ID không thay đổi; xem quyết định 0009.

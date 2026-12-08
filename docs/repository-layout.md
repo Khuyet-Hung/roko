@@ -89,3 +89,5 @@ Timeline/frame/cel sẽ là phần model trong core; thuật toán thao tác n�
 `scripts/check.ps1` bổ sung parser PowerShell để phát hiện comment/syntax lỗi trong script, sau đó chạy format, Clippy và test. Generated Cargo.lock và tài liệu Markdown không thuộc mã viết tay bị cấm comment. Kiểm tra dependency không chứng minh được ngữ nghĩa mọi lệnh; vẫn cần review luồng mutation và test tích hợp.
 
 M3d: bridge/service/feed.rs chuyển atomic Snapshot/Changes thành metadata JSON có session identity và cursor. mcp/resources.rs sở hữu discovery, URI validation, cache policy và resource errors; không thực thi mutation hay chứa gateway/storage mới. Sáu tool hiện có giữ nguyên.
+
+M3d workload/input: scripts/measure-desktop.ps1 là harness verification độc lập; ui/editor/tests.rs kiểm tra text focus/IME events, controller/tests.rs kiểm tra preview race qua owner thật. Không đưa process metrics hoặc benchmark logic vào core/session hay giao diện người dùng.

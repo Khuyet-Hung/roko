@@ -3,6 +3,9 @@ use egui::{Color32, Key, Modifiers, Ui};
 use roko_session::{ClientId, GatewayHandle, SessionId};
 use std::{path::PathBuf, time::Duration};
 
+#[cfg(test)]
+mod tests;
+
 pub struct Editor {
     pub(crate) controller: Controller,
     pub(crate) canvas: Canvas,
