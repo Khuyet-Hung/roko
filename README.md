@@ -7,6 +7,9 @@ Công cụ desktop viết bằng Rust để tạo asset game 2D, ưu tiên khả
 - [Kế hoạch giai đoạn đầu](docs/phase-0.md)
 - [Môi trường và thư viện](docs/environment.md)
 - [Kiến trúc dự kiến](docs/architecture.md)
+- [Phạm vi sản phẩm](docs/product-scope.md)
+- [Cấu trúc thư mục và ranh giới module](docs/repository-layout.md)
+- [Roadmap và điều kiện nghiệm thu](docs/roadmap.md)
 - [Hướng dẫn Codex](AGENTS.md)
 
 Kiểm tra môi trường từ PowerShell:
@@ -37,5 +40,9 @@ Demo sinh project `.roko` hai layer, PNG trong suốt 32×32 và preview 8x trê
 Giới hạn ban đầu: canvas tối đa 1024×1024, 16 layer, 128 lệnh/batch, payload pixel 16 MiB/batch; history 128 nhóm và ngân sách 64 MiB. History không lưu vào project. Xem [hợp đồng kiến trúc](docs/architecture.md) trước khi mở rộng các giới hạn.
 
 Workflow GitHub Actions kiểm tra trên Windows và Ubuntu khi repository được đưa lên GitHub; việc chạy local không thay thế kết quả CI hosted.
+
+Mã viết tay không có comment, kể cả Rust doc comment. Giải thích kỹ thuật nằm trong docs/ và README của module. `scripts/check.ps1` kiểm tra quy tắc này, dependency và vị trí module trước khi chạy baseline Rust. `config/architecture.json` phân biệt package active/planned; các thư mục planned chưa có tính năng chạy được.
+
+Executable CLI nằm ở `apps/roko-cli`; thư viện dùng chung ở `crates/`; công cụ kiểm tra ở `tools/`. Các thư mục session/tools/ui/mcp/vfx/rig và desktop/MCP executable đã có vị trí cùng phạm vi trách nhiệm để triển khai theo roadmap.
 
 Skills riêng của repository nằm trong `.agents/skills/`. Đây là hướng dẫn làm việc cho Codex, không phải các agent tự chạy hoặc thư viện của ứng dụng.

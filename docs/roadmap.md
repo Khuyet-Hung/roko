@@ -1,0 +1,34 @@
+# Milestone và điều kiện nghiệm thu
+
+## Quy tắc thực hiện
+
+Thực hiện theo thứ tự phụ thuộc, không xây UI/MCP truy cập storage trước khi có session owner chung. Tác vụ nằm trong phạm vi đã thống nhất được triển khai trực tiếp. Thay đổi kiến trúc được ghi thành quyết định có thể review, không tự động tạo thêm vòng xin phép.
+
+Không coi scaffolding, test mock hoặc ảnh demo là tính năng hoàn chỉnh. Khi một điều kiện chưa đạt, giữ trạng thái đang làm/chưa kiểm chứng và ghi rõ phần còn lại. Không xóa tiêu chí, nới check hoặc thêm trả về thành công giả để chuyển milestone.
+
+| Mốc | Phạm vi | Điều kiện nghiệm thu | Trạng thái |
+| --- | --- | --- | --- |
+| M0 | Rust + MSVC/SDK | Build/link/run thật, toolchain cố định | Đã kiểm chứng local Windows |
+| M1 | Document core + persistence + CLI | Pixel chính xác; atomic batch; revision; undo/redo; save/load và PNG | Đã triển khai, 23 test sản phẩm local |
+| A0 | Phạm vi + cấu trúc + quy tắc code | Module ownership; policy thực thi; bỏ comment viết tay; giữ hành vi M1 | Đã kiểm chứng local Windows: 23 test sản phẩm + 4 test policy; PNG/project demo không đổi byte |
+| M2a | roko-session | Một owner, ID phiên/document, revision, dedupe theo request, job/cancel; CLI dùng session | Chưa triển khai |
+| M2b | MCP headless | Client thật: đọc → sửa → preview → undo → export; retry, stale write và lỗi payload | Chưa triển khai |
+| M3 | Desktop và MCP cùng phiên | Canvas/input/panel; cùng document owner; reconnect IPC; sửa tay/AI nhất quán | Chưa triển khai |
+| M4 | Pixel/animation MVP | Pencil/eraser/fill/selection, palette, frame/cel/timing, onion skin, tag, spritesheet | Chưa triển khai |
+| M5 | Độ tin cậy cho công việc | Autosave/recovery, fixture định dạng, workload bộ nhớ/độ trễ, đóng gói và smoke trên máy sạch | Chưa triển khai |
+| M6 | VFX 2D | Seed tái lập, emitter/curve, preview, bake flipbook và test import engine đã chọn | Giai đoạn sau |
+| M7 | Rig 2D | Bone/attachment, clip; mesh/weight/IK theo đợt; chọn bake hay runtime trước khi triển khai export | Giai đoạn sau |
+| M8 | Vẽ tranh mở rộng | Storage canvas lớn, pressure/brush, quản lý màu và workload kiểm chứng | Giai đoạn sau |
+
+## Gate trước khi mở rộng
+
+- Trước session/MCP: chốt semantics request ID, dedupe lifetime, document identity và lỗi concurrency. Không thêm model chat hoặc API key làm điều kiện cho MCP server.
+- Trước desktop/MCP chung: chọn IPC có xác thực phiên và kiểm tra reconnect; không cho hai process tự giữ hai mutable document cùng danh nghĩa.
+- Trước frame animation/canvas lớn: thiết kế storage và history cho workload mới, không chỉ nhân dense buffer cho mọi frame.
+- Trước thay project format: lưu fixture v1 có expected metadata/pixels, xác định đọc tương thích hoặc migration; test mất dữ liệu và lỗi ghi.
+- Trước GPU: giữ CPU reference để kiểm tra màu/alpha; ghi dung sai và backend. Đo trước khi công bố mục tiêu hiệu năng.
+- Trước phát hành: nghiệm thu luồng sử dụng thật, recovery và export/import engine đã chọn; hosted CI và các nền tảng chưa chạy phải được ghi rõ.
+
+## Hồ sơ hoàn thành mỗi thay đổi
+
+Ghi module đã sửa, hợp đồng/tính năng đạt được, bằng chứng kiểm tra, giới hạn còn lại và quyết định mới nếu có. Quy mô giai đoạn sau không được tính là đã hoàn thành từ số thư mục hoặc số dòng code.

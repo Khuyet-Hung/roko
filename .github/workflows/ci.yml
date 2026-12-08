@@ -14,6 +14,12 @@ jobs:
         run: rustup show
       - name: Format
         run: cargo fmt --all -- --check
+      - name: Repository architecture and comment policy
+        run: cargo run --locked -p roko-check
+      - name: PowerShell comment policy
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/check-scripts.ps1
       - name: Clippy
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - name: Tests

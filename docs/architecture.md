@@ -1,20 +1,12 @@
-# Kiến trúc dự kiến
+# Kiến trúc và hợp đồng kỹ thuật
 
 Status: M1 headless core đã triển khai; GPU, GUI và MCP vẫn là thiết kế dự kiến.
 
 ## Ranh giới module
 
-| Module dự kiến | Trách nhiệm |
-| --- | --- |
-| roko-core | Document, entity IDs, command validation, revision, history |
-| roko-render | Composite/preview; lấy snapshot, không sở hữu logic chỉnh sửa |
-| roko-io | Project format có version, PNG, spritesheet; kiểm tra dữ liệu nhập |
-| roko-mcp | Adapter rmcp, schema, giới hạn payload, lỗi, kết nối document owner |
-| roko-app | UI, input mapping, session/document owner, job orchestration |
+[Phạm vi sản phẩm](product-scope.md), [cấu trúc repository](repository-layout.md) và [roadmap](roadmap.md) xác định quy mô, quyền sở hữu và điều kiện nghiệm thu. `config/architecture.json` là registry package và allowlist dependency được kiểm tra tự động.
 
-Chỉ tạo crate khi có code sử dụng; có thể bắt đầu bằng core + một binary để tránh workspace rỗng nhiều lớp.
-
-Các crate hiện có: core, render (CPU reference), io và cli. `roko-app`/`roko-mcp` chưa tạo. Core chỉ phụ thuộc thiserror; serde/schema và file IO nằm ngoài core.
+Các package active: core, render CPU, io, CLI trong apps và roko-check trong tools. Session/tools/ui/mcp/vfx/rig cùng executable desktop/MCP là planned, có thư mục trách nhiệm nhưng chưa có manifest/API. Quyết định nằm trong [0001](decisions/0001-workspace-boundaries.md).
 
 ## Hợp đồng M1 đã triển khai
 
@@ -30,23 +22,18 @@ Các crate hiện có: core, render (CPU reference), io và cli. `roko-app`/`rok
 
 ## Luồng sửa đổi
 
-UI hoặc MCP → command đã validate → một document owner → commit và tăng revision → history → preview mới.
+Luồng đích: UI/MCP/CLI → session owner → command đã validate → commit và tăng revision → history → preview mới. Lõi M1 hiện được gọi trực tiếp bởi CLI; tại M2a cần chuyển CLI sang session.
 
 MCP stdio là phương án đầu tiên. Cách bridge vào editor cần được kiểm chứng bằng spike: server/sidecar nhận stdio từ client rồi chuyển lệnh tới session qua IPC cục bộ có xác thực phiên. Chọn loại IPC sau khi thử Windows; không mở remote server trong milestone đầu.
 
 Trong M2 chưa có UI, headless session có thể là document owner. Khi thêm UI, giữ nguyên command semantics và chỉ đổi cách kết nối tới owner.
 
-## Các hợp đồng cần chốt ở M1/M2
+## Các hợp đồng còn cần chốt ở M2/M3
 
-- Tọa độ document dùng pixel, gốc trên trái, x sang phải, y xuống dưới; mô tả rõ cạnh vùng chọn và quy tắc làm tròn từ UI.
-- Đề xuất ban đầu: RGBA8, lưu màu sRGB và alpha không premultiply; renderer phải chuyển đổi tường minh nếu cần premultiply/linear blending. Thêm fixture kiểm tra viền bán trong suốt.
-- Kích thước canvas, region và payload có giới hạn cụ thể; kiểm tra overflow và độ dài buffer trước cấp phát.
-- Mỗi mutation chỉ áp dụng khi expected_revision hợp lệ; lỗi trả revision hiện tại.
-- Một batch là atomic và tương ứng một đơn vị undo; không có commit một phần khi validation thất bại.
+- Session identity, lựa chọn document và thời hạn snapshot phải rõ để không lẫn project/phiên.
+- Mapping tọa độ màn hình sang pixel phải có quy tắc làm tròn/zoom/pan/DPI được kiểm tra trong UI.
 - Request ID chống thực thi lặp trong phạm vi phiên với thời hạn/cache được mô tả rõ. Retry cùng ID khác nội dung phải báo lỗi.
-- Undo/redo cũng là mutation và tăng revision; không đưa revision trở về giá trị lịch sử.
 - Core commands có thể replay xác định. File/PNG export là tác dụng ngoài document, báo kết quả riêng và không giả vờ được hoàn tác bằng document undo.
-- Project format có version; lưu qua temporary file và thay thế an toàn. Không coi PNG là project format.
 - Preview phải gắn document ID/revision và thông số crop/scale để client biết mình đang nhìn dữ liệu nào.
 - Capability và tool schema phản ánh phần đã triển khai. Không quảng bá rig/VFX chưa tồn tại.
 

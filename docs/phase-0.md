@@ -27,6 +27,10 @@ M0: đã cài Rust 1.100.1 (MSVC x64), rustfmt/clippy, Visual Studio Build Tools
 
 ## Thứ tự thực hiện
 
+Quy mô đầy đủ và mốc kế tiếp được quản lý trong [product-scope.md](product-scope.md), [repository-layout.md](repository-layout.md) và [roadmap.md](roadmap.md). Cấu trúc đã dành vị trí cho session, tools, UI, MCP, VFX và rig; các thư mục planned chưa được coi là implementation.
+
+A0 đã hoàn thành local: executable chuyển vào apps, code tách module theo trách nhiệm, bỏ comment Rust, kiểm tra ranh giới dependency/vị trí package/comment tự động. Baseline đạt 27 test (23 sản phẩm, 4 policy), format và Clippy. Project/PNG demo sau refactor giống từng byte với kết quả trước đó. CI hosted chưa chạy.
+
 ### M0 — Môi trường build
 
 Chạy doctor, chuẩn bị Rust và bộ linker Windows. Nghiệm thu bằng một chương trình Rust biên dịch và chạy được, không chỉ bằng `rustc --version`. Cài fmt/clippy. Nếu sandbox hạn chế tải hoặc cài ngoài workspace, thực hiện qua cơ chế cấp quyền phù hợp và ghi rõ trạng thái.

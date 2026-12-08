@@ -173,6 +173,5 @@ fn exported_png_decodes_to_expected_rgba_and_srgb_metadata() {
     assert_eq!(info.color_type, png::ColorType::Rgba);
     assert_eq!(info.bit_depth, png::BitDepth::Eight);
     assert_eq!(&pixels[..info.buffer_size()], &[255, 0, 0, 255, 0, 0, 0, 0]);
-    // Export must not flatten or discard the editable project's hidden RGB.
     assert_eq!(&fixture().layer(1).unwrap().pixels()[4..], &[17, 29, 43, 0]);
 }

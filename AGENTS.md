@@ -6,9 +6,13 @@
 - Windows is the initial development platform. Keep the core portable.
 - This repository has a headless document core and CLI demo; desktop UI and MCP are not implemented yet.
 - Read `docs/phase-0.md` for milestones and current status; `docs/architecture.md` for technical boundaries.
+- Read `docs/product-scope.md`, `docs/repository-layout.md` and `docs/roadmap.md` before starting or expanding a feature.
 - Communicate with the user in Vietnamese. Use English identifiers in code.
 
 ## Implementation boundaries
+- Follow package locations and dependency allowlists in `config/architecture.json`.
+- Put executables in `apps/`, reusable product modules in `crates/`, and repository tooling in `tools/`.
+- Activate planned modules only with a real implementation and tests; update their status and dependencies in the policy file as part of the change.
 - UI, MCP and future automation must use the same validated command API.
 - Keep document state independent of egui, GPU resources, MCP types and AI providers.
 - Use stable entity IDs, document revisions and explicit coordinate/color conventions.
@@ -23,6 +27,14 @@
 - Do not add arbitrary shell/code execution as a default editing tool.
 
 ## Working method
+- Do not write comments in handwritten code, including Rust doc comments, inline/block comments and PowerShell comments. Put explanations and API contracts in Markdown documentation. Compiler attributes and generated files such as Cargo.lock are not comments written by the agent.
+- Use explicit names and small modules to keep code understandable without comments. Do not compress code to evade file-size checks.
+- Before implementing a feature, identify its owning module, public contract, failure behavior and milestone acceptance criteria in the relevant docs.
+- Do not route document mutations around the shared command/session path or duplicate business rules in UI/MCP/CLI adapters.
+- Do not return fabricated success, use placeholder implementations, disable checks, swallow errors or replace real integrations with mocks to mark a feature complete.
+- Keep demo assets and fixture generators separate from production workflows. A demo does not complete an editor, engine integration or MCP milestone.
+- Record changes to module boundaries, file formats, limits or storage strategy in `docs/decisions/` and update the architecture policy. Routine work within established contracts can proceed directly.
+- Preserve milestone scope and acceptance criteria; report outstanding work instead of silently removing requirements.
 - Inspect existing files and actual dependency APIs before changing code.
 - Read the relevant project skill for core editing, MCP integration or graphics verification.
 - Record material architecture decisions in `docs/architecture.md`; keep implementation status in `docs/phase-0.md` accurate.
@@ -34,6 +46,8 @@
 - Do not introduce delegated agents merely because role names appear in project documentation.
 
 ## Verification
+- The baseline includes `roko-check`: Rust comments, package locations, dependency boundaries and source-size limits. PowerShell scripts are checked with the native parser in `scripts/check.ps1`.
+- Source files are limited to 350 lines; integration test files to 600, as configured in the policy. Split by responsibility before reaching the limit. New exceptions require a documented architectural reason and a reviewable policy change.
 - Run `./scripts/doctor.ps1` to inspect the Windows environment.
 - Run `./scripts/check.ps1` for the workspace baseline on Windows (uses the default Cargo path if PATH is stale).
 - Before a Cargo workspace exists, Cargo checks are unavailable; report that explicitly.

@@ -354,7 +354,7 @@ fn history_byte_budget_evicts_old_groups_without_breaking_undo() {
         doc.undo(doc.revision()).unwrap();
         undo_count += 1;
     }
-    assert_eq!(undo_count, 16); // 16 deltas of 4 MiB fit the 64 MiB history budget.
+    assert_eq!(undo_count, 16);
     assert!(doc.layer(1).unwrap().pixels().iter().all(|byte| *byte == 1));
     while doc.can_redo() {
         doc.redo(doc.revision()).unwrap();

@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/roko-core", "crates/roko-render", "crates/roko-io", "crates/roko-cli"]
+members = ["crates/roko-core", "crates/roko-render", "crates/roko-io", "apps/roko-cli", "tools/roko-check"]
 resolver = "3"
 
 [workspace.package]
