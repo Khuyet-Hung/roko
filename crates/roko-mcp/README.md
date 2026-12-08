@@ -1,28 +1,24 @@
 # roko-mcp
 
-Trạng thái: active tại M2b. Adapter MCP headless vào một roko-session, dùng rmcp. Không có document engine riêng, GUI hoặc kết nối desktop owner. Executable nằm ở apps/roko-mcp-server.
+Trạng thái: active M2b/M3b. Adapter rmcp cho headless hoặc attached. Backend headless giữ Session; attached dùng BridgeClient tới owner đã chạy. Không có GUI hoặc document engine riêng trong adapter.
 
 ## Tool contract
 
 | Tool | Input và kết quả |
 | --- | --- |
-| roko_session | `{}` → session ID, next request ID và giới hạn đã triển khai |
-| roko_document | session_id, document tùy chọn → danh sách hoặc metadata hiện tại |
-| roko_edit | session_id, request_id, action → create/batch/undo/redo/close receipt |
+| roko_session | {} → mode, session ID, next request ID, limits; attached thêm client_id/protocol_version |
+| roko_document | session_id, document tùy chọn → danh sách/metadata |
+| roko_edit | session_id, request_id, action → create/batch/undo/redo/close |
 | roko_preview | session_id, request_id, target → JobRef |
 | roko_file | session_id, request_id, action → open/save .roko hoặc export .png JobRef |
-| roko_job | session_id, action → poll/cancel/forget; poll preview trả image/png content |
+| roko_job | session_id, action → poll/cancel/forget; preview poll trả image/png content |
 
-Mutation ID/generation/revision/layer ID/job ID là chuỗi decimal canonical, không dùng số floating-point. Request ID tăng dần trong một namespace session; retry dùng ID và Action cũ. ID JSON-RPC khác ID nghiệp vụ. Target lấy từ version của kết quả create/edit/metadata; session_id trong target có thể được giữ nguyên và được kiểm tra nếu có.
+Attached yêu cầu client_id từ roko_session trên edit/preview/file và job cancel/forget. Headless không nhận client_id. ID/generation/revision/layer/job/request là chuỗi decimal canonical. Headless request_id tăng theo session; attached tăng theo client. Retry giữ nguyên envelope, kể cả expected revision. JSON-RPC ID độc lập với request ID nghiệp vụ.
 
-Batch command gồm create_layer và write_pixels. PixelInput có encoding solid với rgba bốn byte hoặc base64 với data RGBA8 thô. Solid là biểu diễn dữ liệu của cả region, không phải brush engine riêng trong adapter. Validation pixel/layer/revision và undo vẫn ở core/session.
+Batch gồm create_layer/write_pixels với solid RGBA hoặc base64 raw RGBA8. Validation và history ở core/session. Schema/convert/output/error automation dùng chung trong bridge; roko-mcp chỉ re-export kiểu, định tuyến backend và đóng gói MCP image content. Bridge không phụ thuộc rmcp.
 
-Poll job cho tới settled. Status là queued/running/succeeded/failed/cancelled; output preview có Version, width/height, scale 1 và PNG image content, không chứa JSON pixel array. File job có artifact Version/path. Job failed là kết quả query trạng thái, có chi tiết lỗi trong output; không được coi là export thành công. Cancel/forget cần request_id mới trong action; poll là query không cấp request_id.
+Poll tới settled để nhận output/commit; worker hoàn thành chưa tự publish. Cancel/forget cần request ID mới, không tự cancel khi mất response. Lỗi domain trả isError và structuredContent error.code/message/details. OUTCOME_UNKNOWN giữ nguyên request để retry trên cùng session/client; OWNER_UNAVAILABLE không tạo owner dự phòng. Schema sai bị SDK từ chối trước mutation.
 
-Lỗi nghiệp vụ trả MCP isError cùng structuredContent chứa error.code/message/details. Các code gồm STALE_REVISION, REQUEST_CONFLICT, REQUEST_EXPIRED, PATH_DENIED, PAYLOAD_LIMIT và lỗi core/session khác. Lỗi schema do SDK trả tool error với nội dung giải thích, không chạy mutation; transport line quá lớn được SDK reject/drain và tiếp tục kết nối.
+Owner headless dùng FileRoot của session; attached host gateway tự kiểm tra file policy. Chỉ path relative trong root, .roko/.png và parent có thật. Không có arbitrary shell/code, animation/VFX/rig hoặc API model.
 
-## Tổ chức
-
-server.rs đăng ký tool và blocking dispatch; owner.rs ánh xạ request vào session; schema.rs/convert.rs mô tả/decode wire DTO; output.rs đóng gói metadata/image; paths.rs giới hạn filesystem; fault.rs ánh xạ lỗi. JSON Schema được sinh từ type; không tự cài protocol JSON-RPC.
-
-Giới hạn, root policy, semantics replay file và tiêu chí nghiệm thu nằm ở [quyết định 0004](../../docs/decisions/0004-headless-mcp.md). Tool metadata chỉ quảng bá raster hiện có; chưa có animation/VFX/rig, remote auth hoặc IPC desktop.
+Chi tiết và evidence: [0004](../../docs/decisions/0004-headless-mcp.md), [0005](../../docs/decisions/0005-desktop-session-bridge.md), [0006](../../docs/decisions/0006-attached-bridge-implementation.md). Headless và attached đã kiểm chứng SDK/process stdio thật trên Windows; native attached và GUI chưa kiểm chứng.

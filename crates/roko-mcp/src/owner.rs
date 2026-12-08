@@ -58,30 +58,8 @@ impl Owner {
 
     pub(crate) fn edit(&mut self, input: EditInput) -> Result<Response, Fault> {
         let session = self.check_session(&input.session_id)?;
-        let action = match input.action {
-            EditAction::Create {
-                document_id,
-                width,
-                height,
-            } => Action::Create {
-                document_id,
-                width,
-                height,
-            },
-            EditAction::Batch { target, commands } => Action::Edit {
-                target: convert::target(target, session)?,
-                commands: convert::commands(commands)?,
-            },
-            EditAction::Undo { target } => Action::Undo {
-                target: convert::target(target, session)?,
-            },
-            EditAction::Redo { target } => Action::Redo {
-                target: convert::target(target, session)?,
-            },
-            EditAction::Close { target } => Action::Close {
-                target: convert::target(target, session)?,
-            },
-        };
+        reject_client(input.client_id.as_deref())?;
+        let action = convert::edit(input.action, session)?;
         let affected = match &action {
             Action::Edit { commands, .. } => Some(
                 commands
@@ -102,6 +80,7 @@ impl Owner {
     }
 
     pub(crate) fn preview(&mut self, input: PreviewInput) -> Result<Response, Fault> {
+        reject_client(input.client_id.as_deref())?;
         let session = self.check_session(&input.session_id)?;
         self.submit(
             session,
@@ -113,6 +92,7 @@ impl Owner {
     }
 
     pub(crate) fn file(&mut self, input: FileInput) -> Result<Response, Fault> {
+        reject_client(input.client_id.as_deref())?;
         let session = self.check_session(&input.session_id)?;
         let (action, read) = match input.action {
             FileAction::Open { path } => (
@@ -156,6 +136,7 @@ impl Owner {
     }
 
     pub(crate) fn job(&mut self, input: JobInput) -> Result<Response, Fault> {
+        reject_client(input.client_id.as_deref())?;
         let session = self.check_session(&input.session_id)?;
         match input.action {
             JobAction::Poll { job_id } => {
@@ -207,4 +188,11 @@ impl Owner {
             .map(output::reply)
             .map_err(Fault::from)
     }
+}
+
+fn reject_client(client: Option<&str>) -> Result<(), Fault> {
+    if client.is_some() {
+        return Err(Fault::new("WRONG_CLIENT", "headless mode has no client_id"));
+    }
+    Ok(())
 }

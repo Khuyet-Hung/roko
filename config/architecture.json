@@ -5,15 +5,17 @@
     { "name": "roko-core", "path": "crates/roko-core", "status": "active", "internal": [], "external": ["thiserror"] },
     { "name": "roko-render", "path": "crates/roko-render", "status": "active", "internal": ["roko-core"], "external": [] },
     { "name": "roko-io", "path": "crates/roko-io", "status": "active", "internal": ["roko-core", "roko-render"], "external": ["serde", "serde_json", "thiserror", "png", "tempfile"] },
+    { "name": "roko-session-host", "path": "apps/roko-session-host", "status": "active", "internal": ["roko-session", "roko-bridge"], "external": ["tempfile", "serde_json"] },
     { "name": "roko-cli", "path": "apps/roko-cli", "status": "active", "internal": ["roko-session"], "external": [] },
     { "name": "roko-check", "path": "tools/roko-check", "status": "active", "internal": [], "external": ["serde", "serde_json", "ra-ap-rustc_lexer"] },
     { "name": "roko-session", "path": "crates/roko-session", "status": "active", "internal": ["roko-core", "roko-render", "roko-io"], "external": ["thiserror", "uuid", "tempfile"] },
-    { "name": "roko-tools", "path": "crates/roko-tools", "status": "planned", "internal": ["roko-core"], "external": [] },
-    { "name": "roko-ui", "path": "crates/roko-ui", "status": "planned", "internal": ["roko-session", "roko-tools"], "external": [] },
-    { "name": "roko-mcp", "path": "crates/roko-mcp", "status": "active", "internal": ["roko-session"], "external": ["rmcp", "tokio", "serde", "serde_json", "schemars", "base64", "tempfile"] },
+    { "name": "roko-bridge", "path": "crates/roko-bridge", "status": "active", "internal": ["roko-session"], "external": ["serde", "serde_json", "schemars", "base64", "tempfile", "getrandom", "subtle", "windows-permissions", "rustix"] },
+    { "name": "roko-tools", "path": "crates/roko-tools", "status": "active", "internal": ["roko-core"], "external": [] },
+    { "name": "roko-ui", "path": "crates/roko-ui", "status": "active", "internal": ["roko-session", "roko-tools"], "external": ["egui", "tempfile"] },
+    { "name": "roko-mcp", "path": "crates/roko-mcp", "status": "active", "internal": ["roko-session", "roko-bridge"], "external": ["rmcp", "tokio", "serde", "serde_json", "schemars", "base64", "tempfile"] },
     { "name": "roko-vfx", "path": "crates/roko-vfx", "status": "planned", "internal": ["roko-core"], "external": [] },
     { "name": "roko-rig", "path": "crates/roko-rig", "status": "planned", "internal": ["roko-core"], "external": [] },
-    { "name": "roko-desktop", "path": "apps/roko-desktop", "status": "planned", "internal": ["roko-ui", "roko-session", "roko-mcp"], "external": [] },
-    { "name": "roko-mcp-server", "path": "apps/roko-mcp-server", "status": "active", "internal": ["roko-mcp"], "external": ["rmcp", "tokio", "serde_json", "tempfile", "png", "base64"] }
+    { "name": "roko-desktop", "path": "apps/roko-desktop", "status": "active", "internal": ["roko-ui", "roko-session", "roko-bridge"], "external": ["eframe"] },
+    { "name": "roko-mcp-server", "path": "apps/roko-mcp-server", "status": "active", "internal": ["roko-mcp", "roko-bridge"], "external": ["rmcp", "tokio", "serde_json", "tempfile", "png", "base64"] }
   ]
 }

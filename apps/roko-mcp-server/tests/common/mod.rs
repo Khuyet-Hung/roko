@@ -12,15 +12,28 @@ pub struct Client {
     pub peer: RunningService<RoleClient, ()>,
     pub root: tempfile::TempDir,
     pub session: String,
+    pub client_id: Option<String>,
     pub transcript: Vec<Value>,
     next: u64,
 }
 
 impl Client {
     pub async fn start() -> Self {
+        Self::launch(None).await
+    }
+
+    pub async fn attach(descriptor: &std::path::Path) -> Self {
+        Self::launch(Some(descriptor)).await
+    }
+
+    async fn launch(descriptor: Option<&std::path::Path>) -> Self {
         let root = tempfile::tempdir().unwrap();
         let mut command = tokio::process::Command::new(env!("CARGO_BIN_EXE_roko-mcp-server"));
-        command.arg("--root").arg(root.path());
+        if let Some(descriptor) = descriptor {
+            command.arg("--connect").arg(descriptor);
+        } else {
+            command.arg("--root").arg(root.path());
+        }
         let transport = TokioChildProcess::new(command).unwrap();
         let peer = tokio::time::timeout(
             Duration::from_secs(20),
@@ -38,27 +51,40 @@ impl Client {
             peer,
             root,
             session: String::new(),
+            client_id: None,
             transcript: vec![],
             next: 0,
         };
         let session = client.ok("roko_session", json!({})).await;
         client.session = session["session_id"].as_str().unwrap().to_owned();
+        client.client_id = session["client_id"].as_str().map(str::to_owned);
         client
     }
 
     pub fn mutation(&mut self, action: Value) -> Value {
         self.next += 1;
-        json!({"session_id":self.session,"request_id":self.next.to_string(),"action":action})
+        self.with_client(
+            json!({"session_id":self.session,"request_id":self.next.to_string(),"action":action}),
+        )
     }
 
     pub fn preview(&mut self, target: Value) -> Value {
         self.next += 1;
-        json!({"session_id":self.session,"request_id":self.next.to_string(),"target":target})
+        self.with_client(
+            json!({"session_id":self.session,"request_id":self.next.to_string(),"target":target}),
+        )
     }
 
     pub fn job_mutation(&mut self, op: &str, job: &Value) -> Value {
         self.next += 1;
-        json!({"session_id":self.session,"action":{"op":op,"request_id":self.next.to_string(),"job_id":job["job_id"]}})
+        self.with_client(json!({"session_id":self.session,"action":{"op":op,"request_id":self.next.to_string(),"job_id":job["job_id"]}}))
+    }
+
+    fn with_client(&self, mut value: Value) -> Value {
+        if let Some(client) = &self.client_id {
+            value["client_id"] = client.clone().into();
+        }
+        value
     }
 
     pub async fn call(&mut self, name: &'static str, args: Value) -> CallToolResult {

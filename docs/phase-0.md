@@ -6,6 +6,10 @@ Cho Codex đủ ngữ cảnh, công cụ và tiêu chí nghiệm thu để thự
 
 ## Trạng thái ngày 2026-12-08
 
+Cập nhật sau nghiệm thu M2b: người dùng xác nhận MCP Roko kết nối native Codex thành công và toàn bộ workflow hướng dẫn chạy đúng. Đây là bằng chứng do người dùng báo; chưa thu transcript native trong lần cập nhật này. Các ghi chú chưa kiểm chứng native bên dưới mô tả trạng thái trước xác nhận này.
+
+M3a gateway, M3b IPC và M3c desktop pixel/event ring đã triển khai. Cửa sổ Windows wgpu DX12 chạy thật tại display 125%; raw MCP stdio sửa đúng document đang hiển thị. Native Codex attached, IME/tablet và đo UI thuộc M3d; M3 chưa hoàn thành toàn bộ. Chi tiết ở quyết định 0007.
+
 - [x] Kiểm tra thư mục dự án: trống trước khi chuẩn bị.
 - [x] Tìm thấy Git và ripgrep.
 - [x] Tạo AGENTS.md và ba skill riêng cho repository.
@@ -64,6 +68,18 @@ Nghiệm thu local Windows đã đạt: client rmcp 3.12.1 chạy process server
 Descriptor launch ở config/mcp-launch.example.json, cấu hình dự án ở .codex/config.toml và hướng dẫn trong apps/roko-mcp-server/README.md. File TOML đã parse, executable/root có thật; native host cần nạp lại cấu hình và chưa có bằng chứng tool call từ phiên AI. Chưa có IPC tới GUI; hosted CI/Linux và test symlink dành riêng Unix chưa được chạy tại máy Windows này.
 
 ### M3 — Editor desktop tối thiểu
+
+M3c đã kiểm chứng local Windows ngày 2026-12-08: desktop eframe/egui 0.38, wgpu DX12, canvas physical integer zoom/nearest, pencil/eraser run batch, màu/layer/shared history, file jobs và local event ring 256 entry. Baseline 104 test, 13 test mới M3c; fmt/Clippy/policy 91 Rust file/parser PowerShell đạt. Không nới file-size hoặc bỏ check.
+
+Cửa sổ thật ở DPI 125% đã được thao tác New/draw/erase/undo/redo/layer Unicode/save/export/open/zoom/pan/grid và đóng exit 0. Raw MCP stdio sidecar sửa cùng document hiển thị, revision 7→8; UI export, MCP preview và export có cùng SHA256, không đổi sau zoom/pan. Assets/transcript ở .local/desktop-smoke và .local/desktop-evidence. Chi tiết backend workaround, điều đã thử và phần M3d chưa thử nằm trong quyết định 0007. Các đoạn M3a/M3b dưới đây là lịch sử bằng chứng của từng đợt.
+
+M3b đã kiểm chứng local Windows ngày 2026-12-08: roko-bridge authenticated TCP loopback, descriptor private, resume credential, bounded frames/connections và --connect ở MCP sidecar. roko-session-host là process owner không GUI; không coi là desktop. Baseline tổng 91 test, fmt/Clippy/parser/policy 76 Rust file đạt, gồm 12 test mới M3b. SDK sidecar và IPC client độc lập sửa cùng owner, PNG pixel đúng; cancel/file/replay, raw auth/version/frame/limits/deadline và reconnect sau commit đều kiểm tra thật. Chi tiết ở quyết định 0006.
+
+Baseline chạy với CARGO_TARGET_DIR=.local/target-m3a-check ngoài sandbox vì sandbox tự thêm ACE làm endpoint fail closed; không nới DACL user/SYSTEM. Native config/kết nối headless đang dùng được giữ nguyên. Còn M3c GUI/event ring và M3d nghiệm thu người/AI trong editor; native Codex attached, hosted CI/Unix và đo UI chưa kiểm chứng.
+
+M3a đã kiểm chứng local Windows ngày 2026-12-08: Gateway multi-client cấp ID nội bộ, cache retry/conflict/expired, giữ high-water mark và quota 16 client; GatewayHost chạy owner thread với queue 32 request/32 MiB. FileRoot và mã lỗi session dùng chung với MCP headless. Thêm 12 test cho gateway/mailbox: hai nguồn đồng thời cùng revision chỉ một commit, history chung, mất response rồi retry, giới hạn count/byte/cache/counter, lỗi path được cache và replay open sau khi xóa source.
+
+Baseline hiện tại đạt 79 test toàn workspace, fmt, Clippy warnings-as-errors, policy 59 Rust file và parser PowerShell. Workflow MCP SDK/legacy và failure tests vẫn chạy qua executable process thật. Lệnh kiểm chứng: đặt CARGO_TARGET_DIR vào .local/target-m3a-check rồi chạy ./scripts/check.ps1; target/debug/roko-mcp-server.exe đang được native client sử dụng nên Windows chặn ghi đè ở target mặc định. Không dừng server đang kết nối. Chưa kiểm chứng IPC/auth/resume, event ring, desktop GUI, peak RSS/độ trễ UI, hosted CI hoặc Unix symlink test.
 
 Thử eframe/egui với backend wgpu: canvas, zoom/pan, pencil/eraser, layer và undo. MCP sửa đúng document đang hiển thị. Kiểm tra DPI, tọa độ, bàn phím và nhập tiếng Việt; thử pressure nếu có thiết bị.
 

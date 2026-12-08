@@ -13,7 +13,7 @@ Không coi scaffolding, test mock hoặc ảnh demo là tính năng hoàn chỉn
 | A0 | Phạm vi + cấu trúc + quy tắc code | Module ownership; policy thực thi; bỏ comment viết tay; giữ hành vi M1 | Đã kiểm chứng local Windows: 23 test sản phẩm + 4 test policy; PNG/project demo không đổi byte |
 | M2a | roko-session | Một owner, ID phiên/document, revision, dedupe theo request, job/cancel; CLI dùng session | Đã kiểm chứng local Windows: 27 test session; baseline tổng 55 test, format/Clippy/policy đạt; demo project/PNG giữ nguyên byte |
 | M2b | MCP headless | Client thật: đọc → sửa → preview → undo → export; retry, stale write và lỗi payload | Đã kiểm chứng local Windows bằng SDK client/process stdio thật: protocol 2026-07-28 và legacy 2025-11-25; baseline 67 test; cấu hình Codex dự án đã chuẩn bị, tool call native chưa kiểm chứng |
-| M3 | Desktop và MCP cùng phiên | Canvas/input/panel; cùng document owner; reconnect IPC; sửa tay/AI nhất quán | Chưa triển khai |
+| M3 | Desktop và MCP cùng phiên | Canvas/input/panel; cùng document owner; reconnect IPC; sửa tay/AI nhất quán | M3a/M3b/M3c đạt local Windows: 104 test, fmt/Clippy/policy; GUI DX12 ở DPI 125%, raw MCP sửa đúng canvas. Còn M3d native Codex attached, IPC change feed, IME/tablet và đo UI |
 | M4 | Pixel/animation MVP | Pencil/eraser/fill/selection, palette, frame/cel/timing, onion skin, tag, spritesheet | Chưa triển khai |
 | M5 | Độ tin cậy cho công việc | Autosave/recovery, fixture định dạng, workload bộ nhớ/độ trễ, đóng gói và smoke trên máy sạch | Chưa triển khai |
 | M6 | VFX 2D | Seed tái lập, emitter/curve, preview, bake flipbook và test import engine đã chọn | Giai đoạn sau |
@@ -21,6 +21,8 @@ Không coi scaffolding, test mock hoặc ảnh demo là tính năng hoàn chỉn
 | M8 | Vẽ tranh mở rộng | Storage canvas lớn, pressure/brush, quản lý màu và workload kiểm chứng | Giai đoạn sau |
 
 ## Gate trước khi mở rộng
+
+Cập nhật native M2b ngày 2026-12-08: người dùng xác nhận kết nối Codex và workflow thành công; chưa thu transcript native trong lần làm việc này. Chi tiết đợt M3 và tiêu chí lỗi/reconnect ở [quyết định 0005](decisions/0005-desktop-session-bridge.md).
 
 - Trước session/MCP: chốt semantics request ID, dedupe lifetime, document identity và lỗi concurrency. Không thêm model chat hoặc API key làm điều kiện cho MCP server.
 - Trước desktop/MCP chung: chọn IPC có xác thực phiên và kiểm tra reconnect; không cho hai process tự giữ hai mutable document cùng danh nghĩa.

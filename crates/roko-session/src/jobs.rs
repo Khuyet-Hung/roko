@@ -51,6 +51,15 @@ pub(crate) struct JobRecord {
 }
 
 impl Session {
+    pub fn job_status(&self, job: JobRef) -> Result<JobStatus> {
+        self.check_job_session(job)?;
+        Ok(self
+            .jobs
+            .get(&job.id)
+            .ok_or(Error::UnknownJob)?
+            .status
+            .clone())
+    }
     pub fn job_is_settled(&self, job: JobRef) -> Result<bool> {
         self.check_job_session(job)?;
         let record = self.jobs.get(&job.id).ok_or(Error::UnknownJob)?;

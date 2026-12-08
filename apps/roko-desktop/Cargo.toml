@@ -1,0 +1,15 @@
+[package]
+name = "roko-desktop"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+roko-ui.workspace = true
+roko-session.workspace = true
+roko-bridge.workspace = true
+eframe.workspace = true
+
+[lints]
+workspace = true

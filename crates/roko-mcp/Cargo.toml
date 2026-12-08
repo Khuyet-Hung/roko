@@ -7,6 +7,7 @@ publish.workspace = true
 
 [dependencies]
 roko-session.workspace = true
+roko-bridge.workspace = true
 rmcp = { workspace = true, features = ["server", "macros", "schemars"] }
 tokio.workspace = true
 serde.workspace = true

@@ -6,7 +6,7 @@ Roko được quy hoạch là ứng dụng desktop chuyên làm asset 2D cho gam
 
 Đây là quyết định tổ chức sản phẩm, không phải ước lượng nhân lực hoặc cam kết thời gian. Codex triển khai theo milestone và bằng chứng kiểm chứng; người dùng đánh giá chất lượng trải nghiệm và mỹ thuật.
 
-Codex hiện đang đọc/sửa mã nguồn repository. MCP trong phạm vi sản phẩm là giao diện để AI thao tác asset trong ứng dụng Roko; phần này chưa được triển khai từ việc Codex đã có quyền sửa repository.
+Codex đọc/sửa mã nguồn repository; đây là quyền riêng với MCP sản phẩm. MCP headless/attached và desktop pixel tối thiểu đã triển khai; raw MCP stdio đã sửa document đang hiển thị trên GUI thật. Native Codex attached còn bước nghiệm thu riêng. Quyền sửa repository tự nó không chứng minh client đã kết nối vào editor.
 
 ## Phạm vi theo năng lực
 

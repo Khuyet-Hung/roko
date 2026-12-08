@@ -65,8 +65,12 @@ pub enum Reply {
 
 impl Request {
     pub(crate) fn retained_bytes(&self) -> Result<usize> {
+        Self::action_bytes(&self.action)
+    }
+
+    pub(crate) fn action_bytes(action: &Action) -> Result<usize> {
         let mut bytes = 256usize;
-        let target = match &self.action {
+        let target = match action {
             Action::Create { document_id, .. } => {
                 bytes += document_id.len();
                 None
@@ -100,7 +104,7 @@ impl Request {
         if let Some(target) = target {
             bytes += target.document.document_id.len();
         }
-        let path = match &self.action {
+        let path = match action {
             Action::Open { path } | Action::Save { path, .. } | Action::Export { path, .. } => {
                 Some(path)
             }

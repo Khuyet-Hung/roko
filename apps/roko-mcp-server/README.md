@@ -1,6 +1,6 @@
 # roko-mcp-server
 
-Trạng thái: active tại M2b. Entry point stdio nối roko-mcp với một session headless. Server không mở HTTP port, không tự liên kết với GUI và không thực thi shell từ tool.
+Trạng thái: active tại M2b/M3b. Entry point stdio nối roko-mcp với session headless hoặc host IPC được chỉ định. Không có HTTP listener, GUI hoặc thực thi shell từ tool.
 
 ## Chạy từ client MCP
 
@@ -26,6 +26,8 @@ Stdout chỉ chứa protocol; lỗi startup ghi stderr. Client bắt đầu bằ
 
 ## Kiểm chứng
 
+Attached tests cần host binary cùng target directory: chạy cargo build --locked -p roko-session-host trước khi test riêng package MCP. cargo test --workspace tự build cả hai binary. Trên Windows không ghi đè server EXE đang được client giữ mở; có thể đặt CARGO_TARGET_DIR=.local/target-m3a-check. Test DACL cần ngữ cảnh user ngoài sandbox tự thêm ACE, không cần quyền administrator.
+
 ```powershell
 cargo test --locked -p roko-mcp-server
 $env:ROKO_MCP_EVIDENCE = '1'
@@ -37,3 +39,19 @@ Test SDK chạy executable riêng, discovery và tool call qua stdin/stdout; wor
 Khi bật cờ evidence, workflow ghi transcript metadata cùng project/PNG vào .local/mcp-evidence. Test client SDK được cấu hình discovery protocol 2026-07-28; legacy kiểm tra 2025-11-25. Cấu hình native Codex đã chuẩn bị nhưng tool call native chưa kiểm chứng; desktop IPC và cùng document GUI là M3. Hosted CI/Linux chưa chạy trong kiểm chứng local Windows.
 
 Nguồn cấu hình Codex: [MCP project configuration](https://learn.chatgpt.com/docs/extend/mcp?surface=app). Project MCP configuration chỉ áp dụng cho dự án được tin cậy; host cần nạp lại kết nối. Lệnh quản lý `codex mcp get roko --json` trong lần kiểm tra này báo chưa tìm thấy entry; không dùng kết quả SDK để tuyên bố native host đã kết nối.
+
+## Attached M3b
+
+Các ghi chú native chưa kiểm chứng ở phần M2b trên là lịch sử: người dùng sau đó xác nhận headless native và workflow thành công. Attached SDK/process đã kiểm chứng M3b; native Codex attached và GUI vẫn chưa kiểm chứng. Cấu hình native headless hiện tại không bị thay đổi.
+
+Build cả host và sidecar trong cùng target directory:
+
+```powershell
+cargo build --locked -p roko-session-host -p roko-mcp-server
+```
+
+Launch roko-session-host --root <existing-directory>, giữ stdin mở. Host in đúng đường dẫn endpoint.json private, không in token. Client MCP launch roko-mcp-server --connect <đường-dẫn-đó>; --root và --connect loại trừ nhau. Root/owner do host giữ, sidecar không tạo Session dự phòng. Descriptor thay đổi theo mỗi lần launch host; không tự dò editor khác. Không copy nội dung descriptor vào chat hoặc config.
+
+roko_session trả mode=attached, session_id, client_id, next_request_id theo client. Dùng client_id cho edit/preview/file và job cancel/forget. Request ID tăng riêng từng client; revision/history vẫn chung. Retry giữ nguyên session/client/request/action. OUTCOME_UNKNOWN không có nghĩa đã cancel; retry sau reconnect giữ credential cũ trong bộ nhớ sidecar. Restart sidecar mất credential thì cần đọc/hòa giải trạng thái, không tự gửi lại mutation đang nghi ngờ trên client mới.
+
+91 test toàn workspace đạt Windows, gồm 3 attached SDK tests và 7 host subprocess transport tests; xem [0006](../../docs/decisions/0006-attached-bridge-implementation.md) để biết bằng chứng và giới hạn.

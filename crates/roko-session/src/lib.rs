@@ -1,5 +1,9 @@
 mod cache;
+mod changes;
 mod error;
+mod file_root;
+mod gateway;
+mod gateway_host;
 mod identity;
 mod jobs;
 mod limits;
@@ -8,7 +12,14 @@ mod owner;
 mod request;
 mod worker;
 
+pub use changes::{Change, ChangeEntry, ChangePage, MAX_CHANGES};
 pub use error::{Error, Result};
+pub use file_root::FileRoot;
+pub use gateway::{ClientId, ClientRequest, Gateway, GatewayError, GatewayResult, MAX_CLIENTS};
+pub use gateway_host::{
+    GatewayHandle, GatewayHost, GatewayOperation, GatewayResponse, MAX_GATEWAY_QUEUE_BYTES,
+    MAX_GATEWAY_QUEUED, PendingResponse,
+};
 pub use identity::{DocumentRef, JobRef, SessionId, Version};
 pub use jobs::{JobOutput, JobStatus};
 pub use limits::*;

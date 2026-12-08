@@ -1,6 +1,6 @@
 # roko-session
 
-Trạng thái: active tại M2a. Sở hữu document đang mở, lifecycle, dispatch command, request deduplication và các job qua core/render/io. CLI đã dùng session; UI/MCP chưa triển khai.
+Trạng thái: active từ M2a; có gateway multi-client và owner thread M3a. Sở hữu document đang mở, lifecycle, dispatch command, request deduplication và các job qua core/render/io. CLI và MCP headless đã dùng Session; desktop và MCP attached chưa triển khai.
 
 ## API sử dụng
 
@@ -27,4 +27,20 @@ Cancel thành công cấm publish, nhưng CPU/IO có thể chạy nốt tới đ
 - jobs.rs / worker.rs: điều phối, channel kết quả và prepare/commit.
 - identity.rs / model.rs / error.rs / limits.rs: public contract và giới hạn.
 
-Hợp đồng chi tiết, thời hạn cache, giới hạn và thiết kế đa nguồn request được ghi tại [quyết định 0003](../../docs/decisions/0003-session-requests-and-jobs.md). Chưa có persistent request journal, actor registration, IPC, MCP transport hoặc GUI. Test không thay thế bằng chứng kết nối client thật ở M2b.
+Hợp đồng Session ở [quyết định 0003](../../docs/decisions/0003-session-requests-and-jobs.md); gateway nhiều nguồn ở [quyết định 0005](../../docs/decisions/0005-desktop-session-bridge.md). Chưa có persistent request journal, IPC hoặc GUI. MCP transport nằm trong roko-mcp, không thuộc crate này.
+
+## Gateway M3a
+
+Gateway sở hữu Session, không cho caller lấy mutable Session để chen ID nội bộ. register_client cấp ClientId opaque, tối đa 16 trong vòng đời session. ClientRequest chứa session/client/id/action; id khác 0 và tăng trong từng client. execute cấp ID toàn session sau khi kiểm tra replay và quyền file. next_request_id trả số kế tiếp của đúng client, không phải namespace nội bộ.
+
+Gateway giữ tối đa 128 request/32 MiB payload kế toán, bao gồm action và kết quả; Session giữ cache nội bộ riêng tối đa 32 MiB. Đây là hai ngân sách, không phải giới hạn RSS process. High-water mark của client tồn tại tới cuối session dù entry đã bị đẩy khỏi cache. Lỗi domain/path sau admission cũng được cache. Schema/size/session/client/ID không hợp lệ bị từ chối trước admission. Counter hết không quay về 0. Error::code và GatewayError::code cung cấp mã ổn định; GatewayError còn giữ session_error typed để adapter lấy chi tiết revision.
+
+FileRoot là bộ kiểm tra path dùng chung với MCP headless. Gateway nhận PathBuf relative portable, đổi sang absolute bên trong root chỉ sau tra replay; không chấp nhận absolute/traversal hoặc định dạng ngoài .roko/.png. Headless giữ nguyên API và namespace M2b, chưa chuyển sang gateway. Không có đảm bảo trước filesystem race do process khác cố tình thay symlink.
+
+GatewayHost::start tạo gateway trên owner thread riêng; handle có thể clone và dùng từ nhiều thread. GatewayHandle::try_send không đợi thực thi và trả PendingResponse. Queue tối đa 32 request/32 MiB payload kế toán, không tính request đang chạy; vượt giới hạn trả BUSY trước admission. UI dùng try_receive; receive là hàm blocking dành cho CLI/test hoặc thread transport. Response đã mất sau khi enqueue trả OUTCOME_UNKNOWN; giữ nguyên request để retry, không tự coi đó là cancel. Drop PendingResponse không hủy request.
+
+Poll/settled/metadata đi qua cùng owner. Poll explicit có thể publish file; không tự poll job của nguồn khác. Drop GatewayHost ngừng nhận việc và join owner, còn handle báo OWNER_UNAVAILABLE; shutdown có thể đợi thao tác hiện tại hoàn tất. Desktop M3c dùng Snapshot/Changes qua local handle, không đặt callback egui trong session.
+
+M3c: event ring tối đa 256 metadata change, sequence u64, không có pixel. Replay/lỗi/query không phát event; create/edit/undo/redo/close và open poll commit phát Updated/Closed. Cursor cũ trả RESYNC_REQUIRED; Snapshot trả cursor/documents atomically. Counter cạn từ chối trước commit, không wrap. Event memory nằm ngoài hai replay cache. Feed hiện phục vụ UI local handle; mở feed qua IPC còn là phần tích hợp tiếp theo, không được quảng bá như tool MCP mới.
+
+ClientId của session chỉ là định danh nội bộ, không phải authentication hoặc resume credential. IPC M3b trong roko-bridge đã xác thực và gắn connection với client trước khi cho gửi request; không tin client_id tự khai. Clone handle/retry ở M3a không tự chứng minh reconnect TCP; bằng chứng process thật M3b được ghi ở quyết định 0006. GatewayOperation::SessionId là query identity không cấp logical client. PollState trả status/settled cùng một owner dispatch để tránh race với forget từ nguồn khác.

@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/roko-core", "crates/roko-render", "crates/roko-io", "crates/roko-session", "crates/roko-mcp", "apps/roko-cli", "apps/roko-mcp-server", "tools/roko-check"]
+members = ["crates/roko-core", "crates/roko-render", "crates/roko-io", "crates/roko-session", "crates/roko-bridge", "crates/roko-mcp", "crates/roko-tools", "crates/roko-ui", "apps/roko-cli", "apps/roko-mcp-server", "apps/roko-session-host", "apps/roko-desktop", "tools/roko-check"]
 resolver = "3"
 
 [workspace.package]
@@ -13,6 +13,11 @@ roko-core = { path = "crates/roko-core" }
 roko-render = { path = "crates/roko-render" }
 roko-io = { path = "crates/roko-io" }
 roko-session = { path = "crates/roko-session" }
+roko-bridge = { path = "crates/roko-bridge" }
+roko-tools = { path = "crates/roko-tools" }
+roko-ui = { path = "crates/roko-ui" }
+egui = "=0.38.0"
+eframe = { version = "=0.38.0", default-features = false, features = ["wgpu", "default_fonts", "system_fonts", "clipboard", "accesskit", "x11", "wayland"] }
 roko-mcp = { path = "crates/roko-mcp" }
 rmcp = { version = "3.12", default-features = false }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-util", "sync", "time"] }

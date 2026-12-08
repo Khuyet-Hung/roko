@@ -6,15 +6,17 @@
 roko/
   apps/
     roko-cli/             executable headless qua session
-    roko-desktop/         vị trí dành cho ứng dụng desktop
-    roko-mcp-server/      executable MCP stdio headless
+    roko-desktop/         cửa sổ eframe + owner/IPC cùng process
+    roko-mcp-server/      executable MCP stdio headless hoặc attached
+    roko-session-host/    process owner/IPC thật, chưa có GUI
   crates/
     roko-core/            model và command/history
     roko-render/          compositing và render preview
     roko-io/              project format và codec/export
     roko-session/         document owner, jobs, revision/request lifecycle
-    roko-tools/           thuật toán pencil/fill/selection tạo command
-    roko-ui/              canvas/panel/input/timeline UI
+    roko-bridge/          IPC authenticated và schema/convert/output dùng chung
+    roko-tools/           stroke pencil/eraser tạo command
+    roko-ui/              canvas/panel/input; timeline giai đoạn sau
     roko-mcp/             adapter MCP và schema
     roko-vfx/             thuật toán VFX giai đoạn sau
     roko-rig/             thuật toán rig giai đoạn sau
@@ -37,7 +39,9 @@ roko/
   .github/workflows/     CI
 ```
 
-Thư mục dự kiến được lưu bằng README mô tả trách nhiệm, không có Cargo.toml hoặc `src` giả. Tám package active: core, render, io, session, mcp, cli, mcp-server và công cụ kiểm tra. Năm vị trí còn lại đã được đăng ký trong policy nhưng chưa triển khai. Không đưa tất cả thư mục dự kiến vào Cargo workspace ngay.
+Mười ba package active: core, render, io, session, bridge, mcp, tools, ui, cli, mcp-server, session-host, desktop và roko-check. VFX/rig là hai module planned, chỉ có README, chưa có manifest/src giả. Không đưa module dự kiến vào workspace trước implementation/test.
+
+Bridge active theo [0006](decisions/0006-attached-bridge-implementation.md), phụ thuộc session; sở hữu transport và schema automation dùng chung, không nhận quyền sở hữu document hoặc kiểu MCP/GUI. Session-host là executable owner/IPC, không phải editor GUI.
 
 ## Chiều phụ thuộc
 
@@ -49,9 +53,11 @@ Thư mục dự kiến được lưu bằng README mô tả trách nhiệm, khô
 | session | core, render, io | Giao diện UI hoặc định dạng protocol MCP |
 | tools | core | Document owner, file IO hoặc transport |
 | ui | session, tools | Tự sửa document storage hoặc tự lưu project |
-| mcp | session | Thực thi command trên bản document riêng |
+| bridge | session | Mutable document riêng hoặc kiểu MCP/GUI |
+| mcp | session, bridge | Thực thi command trên bản document riêng |
 | vfx, rig | core | Phụ thuộc desktop/UI/MCP |
-| desktop | ui, session, mcp | Tự triển khai business logic chỉnh sửa |
+| desktop | ui, session, bridge | Tự triển khai business logic chỉnh sửa |
+| session-host | session, bridge | Tự triển khai engine hoặc giả làm GUI |
 | mcp-server | mcp | Tạo document owner thứ hai cho cùng phiên editor |
 | cli | session | Gọi trực tiếp core/render/io hoặc có engine chỉnh sửa riêng |
 | roko-check | Không có product crate | Được liên kết vào sản phẩm phát hành |
@@ -66,6 +72,11 @@ Dependency bên ngoài cũng nằm trong allowlist. Khi kích hoạt một modul
 - render: `composite.rs` và `color.rs`.
 - io: `project.rs`, `png.rs`, `atomic.rs`, `error.rs`.
 - session: `owner.rs`, `cache.rs`, `request.rs`, `jobs.rs`, `worker.rs`, `identity.rs`, `model.rs`, `limits.rs`, `error.rs`.
+- session M3a: `gateway.rs` quản lý logical client/replay và gọi Session; `gateway_host.rs` sở hữu bounded mailbox/thread; `file_root.rs` là path policy dùng chung với MCP headless.
+- session M3c: `changes.rs` event ring metadata/cursor; gateway phát event sau commit, expose Snapshot/Changes cho UI.
+- tools: `stroke.rs` gom các sample thành exact pixel runs; tests trong tests/strokes.rs.
+- ui: `controller.rs`/`requests.rs` điều phối không blocking; `editor.rs`/`panels.rs` controls; `canvas.rs`/`canvas/paint.rs` gesture/render; `viewport.rs` coordinate/DPI mapping.
+- bridge: `protocol.rs`, `frame.rs`, `security.rs`, `endpoint.rs`, `host.rs`, `client.rs`, `service.rs`; `schema.rs`, `convert.rs`, `output.rs`, `error.rs` phục vụ automation dùng chung, không chứa rmcp.
 - mcp: `server.rs`, `owner.rs`, `schema.rs`, `convert.rs`, `output.rs`, `paths.rs`, `fault.rs`; executable chỉ nối stdio.
 - cli: `main.rs` định tuyến lệnh; `client.rs` điều phối request/poll; `demo.rs` tạo fixture; `preview.rs` tạo fixture preview qua session.
 

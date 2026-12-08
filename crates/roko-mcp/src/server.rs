@@ -1,10 +1,11 @@
-use crate::{fault::Fault, output::Response, owner::Owner, schema::*};
+use crate::{backend::Backend, fault::Fault, output, owner::Owner, schema::*};
 use rmcp::{
     ErrorData, ServerHandler,
     handler::server::{router::tool::ToolRouter, wrapper::Parameters},
     model::{CallToolResult, Implementation, ServerCapabilities, ServerConfig},
     tool, tool_handler, tool_router,
 };
+use roko_bridge::{BridgeClient, protocol::Operation};
 use std::{
     path::Path,
     sync::{Arc, Mutex},
@@ -12,22 +13,33 @@ use std::{
 
 #[derive(Clone)]
 pub struct HeadlessServer {
-    owner: Arc<Mutex<Owner>>,
+    owner: Arc<Mutex<Backend>>,
+    attached: bool,
     tool_router: ToolRouter<Self>,
 }
 
 impl HeadlessServer {
     pub fn new(root: impl AsRef<Path>) -> std::io::Result<Self> {
         Ok(Self {
-            owner: Arc::new(Mutex::new(Owner::new(root.as_ref())?)),
+            owner: Arc::new(Mutex::new(Backend::Headless(Box::new(Owner::new(
+                root.as_ref(),
+            )?)))),
+            attached: false,
             tool_router: Self::tool_router(),
         })
     }
 
-    async fn run(
-        &self,
-        operation: impl FnOnce(&mut Owner) -> Result<Response, Fault> + Send + 'static,
-    ) -> Result<CallToolResult, ErrorData> {
+    pub fn connect(descriptor: impl AsRef<Path>) -> Result<Self, roko_bridge::BridgeError> {
+        Ok(Self {
+            owner: Arc::new(Mutex::new(Backend::Attached(BridgeClient::connect(
+                descriptor,
+            )?))),
+            attached: true,
+            tool_router: Self::tool_router(),
+        })
+    }
+
+    async fn run(&self, operation: Operation) -> Result<CallToolResult, ErrorData> {
         let owner = self.owner.clone();
         tokio::task::spawn_blocking(move || {
             let response = {
@@ -35,12 +47,12 @@ impl HeadlessServer {
                     .lock()
                     .map_err(|_| Fault::new("OWNER_FAILED", "session owner lock is poisoned"));
                 match &mut owner {
-                    Ok(owner) => operation(owner),
-                    Err(error) => Err(Fault::new(error.code, error.message.clone())),
+                    Ok(owner) => owner.execute(operation),
+                    Err(error) => Err(Fault::new(&error.code, error.message.clone())),
                 }
             };
             match response {
-                Ok(response) => response.into_mcp(),
+                Ok(response) => output::into_mcp(response),
                 Err(error) => CallToolResult::structured_error(error.json()),
             }
         })
@@ -52,13 +64,13 @@ impl HeadlessServer {
 #[tool_router]
 impl HeadlessServer {
     #[tool(
-        description = "Read Roko headless session identity, next mutation request ID and implemented limits. IDs are decimal strings; this server has no animation, rig or VFX tools."
+        description = "Read Roko mode, session identity, next mutation request ID and limits. Attached mode also returns client_id, required for mutations and scoped request IDs. IDs are decimal strings; no animation, rig or VFX tools."
     )]
     async fn roko_session(
         &self,
         Parameters(_): Parameters<EmptyInput>,
     ) -> Result<CallToolResult, ErrorData> {
-        self.run(|owner| Ok(owner.session())).await
+        self.run(Operation::Session(EmptyInput {})).await
     }
 
     #[tool(
@@ -68,17 +80,17 @@ impl HeadlessServer {
         &self,
         Parameters(input): Parameters<InspectInput>,
     ) -> Result<CallToolResult, ErrorData> {
-        self.run(move |owner| owner.inspect(input)).await
+        self.run(Operation::Document(input)).await
     }
 
     #[tool(
-        description = "Create a raster document, apply an atomic batch, undo, redo or close. Mutations need a nonzero increasing request_id; retry the exact request. Pixel writes use solid RGBA or base64 RGBA8. Use a fresh current target revision for new edits."
+        description = "Create a raster document, atomic batch, undo, redo or close. Use a nonzero increasing request_id and, in attached mode, the client_id from roko_session. Retry exact envelopes. Pixel writes use solid/base64 RGBA8. New edits need current revision."
     )]
     async fn roko_edit(
         &self,
         Parameters(input): Parameters<EditInput>,
     ) -> Result<CallToolResult, ErrorData> {
-        self.run(move |owner| owner.edit(input)).await
+        self.run(Operation::Edit(input)).await
     }
 
     #[tool(
@@ -88,7 +100,7 @@ impl HeadlessServer {
         &self,
         Parameters(input): Parameters<PreviewInput>,
     ) -> Result<CallToolResult, ErrorData> {
-        self.run(move |owner| owner.preview(input)).await
+        self.run(Operation::Preview(input)).await
     }
 
     #[tool(
@@ -98,7 +110,7 @@ impl HeadlessServer {
         &self,
         Parameters(input): Parameters<FileInput>,
     ) -> Result<CallToolResult, ErrorData> {
-        self.run(move |owner| owner.file(input)).await
+        self.run(Operation::File(input)).await
     }
 
     #[tool(
@@ -108,7 +120,7 @@ impl HeadlessServer {
         &self,
         Parameters(input): Parameters<JobInput>,
     ) -> Result<CallToolResult, ErrorData> {
-        self.run(move |owner| owner.job(input)).await
+        self.run(Operation::Job(input)).await
     }
 }
 
@@ -116,7 +128,7 @@ impl HeadlessServer {
 impl ServerHandler for HeadlessServer {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
-            .with_server_info(Implementation::new("roko-headless",env!("CARGO_PKG_VERSION")))
-            .with_instructions("Start with roko_session. Read metadata before editing. Keep business request IDs ordered and reuse exact IDs on retry. Poll jobs to receive images and commit files. Only pixel raster editing is implemented.")
+            .with_server_info(Implementation::new(if self.attached { "roko-attached" } else { "roko-headless" },env!("CARGO_PKG_VERSION")))
+            .with_instructions("Start with roko_session and read its mode. Attached mutations require its client_id and per-client request IDs. Headless has no client_id. Read metadata before editing. Retry exact envelopes. Poll jobs for images/file commits. Only pixel raster editing is implemented.")
     }
 }
