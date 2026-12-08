@@ -1,0 +1,153 @@
+use crate::{MAX_BATCH_PIXEL_BYTES, MAX_PIXEL_BYTES, fault::Fault, schema::*};
+use base64::{Engine, engine::general_purpose::STANDARD};
+use roko_session::{Command, DocumentRef, Rect, SessionId, Version};
+
+pub(crate) fn number(value: &str) -> Result<u64, Fault> {
+    if value.is_empty()
+        || (value.len() > 1 && value.starts_with('0'))
+        || !value.bytes().all(|byte| byte.is_ascii_digit())
+    {
+        return Err(Fault::new(
+            "INVALID_ID",
+            "IDs and revisions must be canonical decimal strings",
+        ));
+    }
+    value
+        .parse()
+        .map_err(|_| Fault::new("INVALID_ID", "decimal value exceeds u64"))
+}
+
+pub(crate) fn target(input: Target, session: SessionId) -> Result<Version, Fault> {
+    if let Some(id) = input.session_id
+        && id.parse::<SessionId>().map_err(Fault::from)? != session
+    {
+        return Err(roko_session::Error::WrongSession.into());
+    }
+    Ok(Version {
+        document: DocumentRef {
+            session,
+            document_id: input.document_id,
+            generation: number(&input.generation)?,
+        },
+        revision: number(&input.revision)?,
+    })
+}
+
+pub(crate) fn commands(input: Vec<CommandInput>) -> Result<Vec<Command>, Fault> {
+    if input.len() > 128 {
+        return Err(Fault::new("PAYLOAD_LIMIT", "batch exceeds 128 commands"));
+    }
+    let mut total = 0usize;
+    input
+        .into_iter()
+        .map(|command| match command {
+            CommandInput::CreateLayer { layer_id, name } => Ok(Command::CreateLayer {
+                id: number(&layer_id)?,
+                name,
+            }),
+            CommandInput::WritePixels {
+                layer_id,
+                rect,
+                pixels,
+            } => {
+                let bytes = (rect.width as u64)
+                    .checked_mul(rect.height as u64)
+                    .and_then(|size| size.checked_mul(4))
+                    .filter(|bytes| *bytes <= MAX_PIXEL_BYTES as u64)
+                    .ok_or_else(|| Fault::new("PAYLOAD_LIMIT", "pixel region exceeds 4 MiB"))?
+                    as usize;
+                total += bytes;
+                if total > MAX_BATCH_PIXEL_BYTES {
+                    return Err(Fault::new("PAYLOAD_LIMIT", "decoded batch exceeds 16 MiB"));
+                }
+                let rgba = match pixels {
+                    PixelInput::Solid { rgba } => rgba.repeat(bytes / 4),
+                    PixelInput::Base64 { data } => {
+                        let expected = bytes.div_ceil(3) * 4;
+                        if data.len() != expected {
+                            return Err(Fault::new(
+                                "BUFFER_LENGTH",
+                                "base64 length does not match the region",
+                            ));
+                        }
+                        let decoded = STANDARD.decode(data).map_err(|_| {
+                            Fault::new("INVALID_BASE64", "pixel payload is not canonical base64")
+                        })?;
+                        if decoded.len() != bytes {
+                            return Err(Fault::new(
+                                "BUFFER_LENGTH",
+                                "decoded bytes do not match the region",
+                            ));
+                        }
+                        decoded
+                    }
+                };
+                Ok(Command::WritePixels {
+                    layer: number(&layer_id)?,
+                    rect: Rect {
+                        x: rect.x,
+                        y: rect.y,
+                        width: rect.width,
+                        height: rect.height,
+                    },
+                    rgba,
+                })
+            }
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decimal_ids_are_exact_and_reject_lossy_or_noncanonical_forms() {
+        assert_eq!(number("18446744073709551615").unwrap(), u64::MAX);
+        for value in ["", "01", "-1", "1.0", "1e3", "18446744073709551616"] {
+            assert_eq!(number(value).unwrap_err().code, "INVALID_ID");
+        }
+    }
+
+    #[test]
+    fn solid_and_base64_decode_to_identical_core_commands() {
+        let rect = || RectInput {
+            x: 0,
+            y: 0,
+            width: 1,
+            height: 1,
+        };
+        let solid = commands(vec![CommandInput::WritePixels {
+            layer_id: "1".into(),
+            rect: rect(),
+            pixels: PixelInput::Solid { rgba: [1, 2, 3, 4] },
+        }])
+        .unwrap();
+        let binary = commands(vec![CommandInput::WritePixels {
+            layer_id: "1".into(),
+            rect: rect(),
+            pixels: PixelInput::Base64 {
+                data: STANDARD.encode([1, 2, 3, 4]),
+            },
+        }])
+        .unwrap();
+        assert_eq!(solid, binary);
+    }
+
+    #[test]
+    fn rejects_decoded_batch_limit_before_materializing_a_fifth_region() {
+        let input = (0..5)
+            .map(|_| CommandInput::WritePixels {
+                layer_id: "1".into(),
+                rect: RectInput {
+                    x: 0,
+                    y: 0,
+                    width: 1024,
+                    height: 1024,
+                },
+                pixels: PixelInput::Solid { rgba: [0; 4] },
+            })
+            .collect();
+        assert_eq!(commands(input).unwrap_err().code, "PAYLOAD_LIMIT");
+    }
+}

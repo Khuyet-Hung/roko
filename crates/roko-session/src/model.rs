@@ -24,6 +24,7 @@ pub struct Preview {
     pub width: u32,
     pub height: u32,
     pub rgba: Arc<[u8]>,
+    pub png: Arc<[u8]>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

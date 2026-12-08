@@ -15,6 +15,10 @@ struct Entry {
 }
 
 impl Cache {
+    pub(crate) fn next_id(&self) -> Option<u64> {
+        self.highest.checked_add(1)
+    }
+
     pub(crate) fn find(&self, request: &Request) -> Result<Option<Result<Reply>>> {
         if request.id == 0 {
             return Err(Error::InvalidRequestId);

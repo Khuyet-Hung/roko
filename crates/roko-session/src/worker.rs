@@ -38,12 +38,14 @@ impl Task {
         let output = match self {
             Self::Open(path) => Output::Opened(roko_io::load_project(path)?),
             Self::Preview { document, version } => {
-                let rgba = roko_render::composite(&document).into();
+                let rgba = roko_render::composite(&document);
+                let png = roko_io::encode_png(document.width(), document.height(), &rgba)?.into();
                 Output::Preview(Preview {
                     version,
                     width: document.width(),
                     height: document.height(),
-                    rgba,
+                    rgba: rgba.into(),
+                    png,
                 })
             }
             Self::File {

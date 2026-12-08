@@ -15,4 +15,5 @@ pub use limits::*;
 pub use model::{Artifact, DocumentInfo, LayerInfo, Preview};
 pub use owner::Session;
 pub use request::{Action, Reply, Request};
+pub use roko_core::Error as CoreError;
 pub use roko_core::{Command, Rect};

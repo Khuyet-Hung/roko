@@ -1,0 +1,5 @@
+{
+  "transport": "stdio",
+  "command": "D:/Projects/MyProjects/roko/target/debug/roko-mcp-server.exe",
+  "args": ["--root", "D:/Projects/MyProjects/roko/.local/mcp-workspace"]
+}

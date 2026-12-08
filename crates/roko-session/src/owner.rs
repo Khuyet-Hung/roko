@@ -43,16 +43,24 @@ impl Session {
     }
 
     pub fn execute(&mut self, request: Request) -> Result<Reply> {
-        if request.session != self.id {
-            return Err(Error::WrongSession);
-        }
-        if let Some(reply) = self.cache.find(&request)? {
+        if let Some(reply) = self.replay(&request)? {
             return reply;
         }
         let bytes = request.retained_bytes()?;
         let reply = self.perform(&request.action);
         self.cache.insert(request, reply.clone(), bytes);
         reply
+    }
+
+    pub fn next_request_id(&self) -> Option<u64> {
+        self.cache.next_id()
+    }
+
+    pub fn replay(&self, request: &Request) -> Result<Option<Result<Reply>>> {
+        if request.session != self.id {
+            return Err(Error::WrongSession);
+        }
+        self.cache.find(request)
     }
 
     pub fn describe(&self, target: &DocumentRef) -> Result<DocumentInfo> {

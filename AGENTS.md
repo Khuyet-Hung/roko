@@ -4,7 +4,7 @@
 - Build a Rust desktop tool for editable 2D game assets, designed for human and AI collaboration through MCP.
 - Initial scope: pixel art and frame animation. Painting, procedural VFX and rigging are later stages.
 - Windows is the initial development platform. Keep the core portable.
-- This repository has a headless document core, session owner and CLI demo; desktop UI and MCP are not implemented yet.
+- This repository has a headless document core, session owner, CLI and MCP stdio server. Desktop UI/IPC are not implemented; native Codex client registration has not been verified.
 - Read `docs/phase-0.md` for milestones and current status; `docs/architecture.md` for technical boundaries.
 - Read `docs/product-scope.md`, `docs/repository-layout.md` and `docs/roadmap.md` before starting or expanding a feature.
 - Communicate with the user in Vietnamese. Use English identifiers in code.
@@ -27,6 +27,7 @@
 - Session request IDs are nonzero and strictly increasing in one namespace. Retries preserve the exact envelope; expired requests must never execute again. Future multi-source adapters must coordinate allocation.
 - Long work must not block UI input. Separate jobs from document commits.
 - Keep protocol stdout clean for MCP stdio; diagnostics go to stderr.
+- MCP file operations stay within the configured root and format restrictions. Replay admitted requests before state-dependent filesystem authorization; never bypass session replay or re-execute expired requests.
 - Do not add arbitrary shell/code execution as a default editing tool.
 
 ## Working method

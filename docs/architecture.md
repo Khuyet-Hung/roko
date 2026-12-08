@@ -1,12 +1,12 @@
 # Kiến trúc và hợp đồng kỹ thuật
 
-Status: M1 core và M2a session đã triển khai; GPU, GUI và MCP vẫn là thiết kế dự kiến.
+Status: core, session và MCP headless đã triển khai; GPU, GUI và desktop IPC vẫn là thiết kế dự kiến.
 
 ## Ranh giới module
 
 [Phạm vi sản phẩm](product-scope.md), [cấu trúc repository](repository-layout.md) và [roadmap](roadmap.md) xác định quy mô, quyền sở hữu và điều kiện nghiệm thu. `config/architecture.json` là registry package và allowlist dependency được kiểm tra tự động.
 
-Các package active: core, render CPU, io, session, CLI trong apps và roko-check trong tools. Tools/ui/mcp/vfx/rig cùng executable desktop/MCP là planned, có thư mục trách nhiệm nhưng chưa có manifest/API. Quyết định nằm trong [0001](decisions/0001-workspace-boundaries.md) và [0003](decisions/0003-session-requests-and-jobs.md).
+Các package active: core, render CPU, io, session, mcp, CLI/MCP executable trong apps và roko-check trong tools. Tools/ui/vfx/rig cùng executable desktop là planned. Quyết định nằm trong [0001](decisions/0001-workspace-boundaries.md), [0003](decisions/0003-session-requests-and-jobs.md) và [0004](decisions/0004-headless-mcp.md).
 
 ## Hợp đồng M1 đã triển khai
 
@@ -28,7 +28,9 @@ M2a bổ sung SessionId UUID, DocumentRef có generation và Version có revisio
 
 Layer chia sẻ dense pixel buffer bất biến bằng Arc; sửa dùng copy-on-write. Snapshot cho worker giữ đúng revision mà không clone toàn raster trên owner. Open/read, render, encode và sync file tạm chạy trên worker. Session poll tiếp nhận kết quả và commit staged file hoặc document mở mới. Cancel trước commit cấm publish. Đây chưa phải storage tile, GPU hoặc đảm bảo độ trễ UI đã đo.
 
-MCP stdio là phương án đầu tiên. Cách bridge vào editor cần được kiểm chứng bằng spike: server/sidecar nhận stdio từ client rồi chuyển lệnh tới session qua IPC cục bộ có xác thực phiên. Chọn loại IPC sau khi thử Windows; không mở remote server trong milestone đầu.
+MCP headless dùng rmcp với stdio bounded line 24 MiB; sáu tool vào cùng session owner, ảnh preview là PNG image content do IO/session worker encode. Tool file bị giới hạn trong root cấu hình. Schema dùng decimal-string cho u64 và base64/solid region cho pixel. Xem quyết định 0004 để biết lỗi, replay, path policy và giới hạn.
+
+Bridge vào editor cần kiểm chứng ở M3: server/sidecar nhận stdio rồi chuyển lệnh tới session qua IPC cục bộ có xác thực phiên. Headless server hiện có owner độc lập; chưa thể coi đó là điều khiển document đang hiển thị trong GUI.
 
 Trong M2 chưa có UI, headless session có thể là document owner. Khi thêm UI, giữ nguyên command semantics và chỉ đổi cách kết nối tới owner.
 

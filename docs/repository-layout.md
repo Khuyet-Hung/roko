@@ -7,7 +7,7 @@ roko/
   apps/
     roko-cli/             executable headless qua session
     roko-desktop/         vị trí dành cho ứng dụng desktop
-    roko-mcp-server/      vị trí dành cho executable MCP
+    roko-mcp-server/      executable MCP stdio headless
   crates/
     roko-core/            model và command/history
     roko-render/          compositing và render preview
@@ -37,7 +37,7 @@ roko/
   .github/workflows/     CI
 ```
 
-Thư mục dự kiến được lưu bằng README mô tả trách nhiệm, không có Cargo.toml hoặc `src` giả. Sáu package active: core, render, io, session, cli và công cụ kiểm tra. Bảy vị trí còn lại đã được đăng ký trong policy nhưng chưa triển khai. Không đưa tất cả thư mục dự kiến vào Cargo workspace ngay.
+Thư mục dự kiến được lưu bằng README mô tả trách nhiệm, không có Cargo.toml hoặc `src` giả. Tám package active: core, render, io, session, mcp, cli, mcp-server và công cụ kiểm tra. Năm vị trí còn lại đã được đăng ký trong policy nhưng chưa triển khai. Không đưa tất cả thư mục dự kiến vào Cargo workspace ngay.
 
 ## Chiều phụ thuộc
 
@@ -52,7 +52,7 @@ Thư mục dự kiến được lưu bằng README mô tả trách nhiệm, khô
 | mcp | session | Thực thi command trên bản document riêng |
 | vfx, rig | core | Phụ thuộc desktop/UI/MCP |
 | desktop | ui, session, mcp | Tự triển khai business logic chỉnh sửa |
-| mcp-server | mcp, session | Tạo document owner thứ hai cho cùng phiên editor |
+| mcp-server | mcp | Tạo document owner thứ hai cho cùng phiên editor |
 | cli | session | Gọi trực tiếp core/render/io hoặc có engine chỉnh sửa riêng |
 | roko-check | Không có product crate | Được liên kết vào sản phẩm phát hành |
 
@@ -66,6 +66,7 @@ Dependency bên ngoài cũng nằm trong allowlist. Khi kích hoạt một modul
 - render: `composite.rs` và `color.rs`.
 - io: `project.rs`, `png.rs`, `atomic.rs`, `error.rs`.
 - session: `owner.rs`, `cache.rs`, `request.rs`, `jobs.rs`, `worker.rs`, `identity.rs`, `model.rs`, `limits.rs`, `error.rs`.
+- mcp: `server.rs`, `owner.rs`, `schema.rs`, `convert.rs`, `output.rs`, `paths.rs`, `fault.rs`; executable chỉ nối stdio.
 - cli: `main.rs` định tuyến lệnh; `client.rs` điều phối request/poll; `demo.rs` tạo fixture; `preview.rs` tạo fixture preview qua session.
 
 Timeline/frame/cel sẽ là phần model trong core; thuật toán thao tác nằm ở tools/session. Nếu cần tách thêm crate vì trách nhiệm hoặc dependency khác nhau, cập nhật quyết định kiến trúc trước khi đổi registry. Tránh các module `utils`/`common` gom chức năng không có chủ sở hữu.

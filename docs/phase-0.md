@@ -19,7 +19,7 @@ Cho Codex đủ ngữ cảnh, công cụ và tiêu chí nghiệm thu để thự
 - [x] Pin Rust 1.100.1 đã build kiểm chứng trong rust-toolchain.toml.
 - [x] Chọn dependency tương thích và tạo Cargo.lock từ lần build workspace thực tế.
 - [x] Tạo Cargo workspace và baseline kiểm tra tự động.
-- [ ] Kiểm chứng MCP với một client thật.
+- [x] Kiểm chứng MCP với client SDK/process stdio thật; cấu hình Codex dự án đã tạo, tool call native chưa kiểm chứng.
 
 Validator skill chính thức đã được thử nhưng chưa chạy được vì Python runtime thiếu PyYAML. Kiểm tra cấu trúc cơ bản không thay thế đầy đủ validator; chạy lại `quick_validate.py` của skill-creator khi có PyYAML. Ba skill đã xuất hiện trong danh mục skill của phiên tiếp theo.
 
@@ -56,6 +56,12 @@ Nghiệm thu local Windows đã đạt: 27 test session và một test core bổ
 MCP stdio cung cấp đọc document, chỉnh sửa có schema, render preview và undo. Bridge phải kết nối đúng document owner; không để editor và server mỗi bên sửa một bản sao riêng.
 
 Nghiệm thu: Codex/client thật tạo sprite 32×32, tạo layer, vẽ hình đơn giản, nhận preview, đổi màu, undo và xuất PNG đúng pixel. Ghi lại request/result và artifact có thể kiểm tra. Thử revision cũ và gọi lại request để kiểm tra chống thực thi trùng. Mock/unit test chưa đủ chứng minh kết nối thật.
+
+Đã triển khai roko-mcp và executable roko-mcp-server. Sáu tool typed vào session, bounded stdio input, pixel solid/base64 và PNG image content; file chỉ trong root chỉ định. Preview encode trên IO/session worker. Request replay giữ nguyên ngay cả khi source file của open đã bị xóa sau khi request được nhận.
+
+Nghiệm thu local Windows đã đạt: client rmcp 3.12.1 chạy process server riêng với discovery protocol 2026-07-28; client JSON-RPC stdio độc lập kiểm tra legacy 2025-11-25 và stdout sạch. Workflow tạo/sửa/preview/undo/save/open/export kiểm tra PNG pixel bằng decoder độc lập, đồng thời kiểm tra retry/conflict/expired/stale, schema/payload/path/cancel và line quá lớn. Baseline tổng 67 test, format/Clippy/policy đạt. Transcript cùng project/PNG được tạo ở .local/mcp-evidence khi bật ROKO_MCP_EVIDENCE=1; đã xem ảnh preview thực tế.
+
+Descriptor launch ở config/mcp-launch.example.json, cấu hình dự án ở .codex/config.toml và hướng dẫn trong apps/roko-mcp-server/README.md. File TOML đã parse, executable/root có thật; native host cần nạp lại cấu hình và chưa có bằng chứng tool call từ phiên AI. Chưa có IPC tới GUI; hosted CI/Linux và test symlink dành riêng Unix chưa được chạy tại máy Windows này.
 
 ### M3 — Editor desktop tối thiểu
 
