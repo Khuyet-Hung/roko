@@ -67,3 +67,5 @@ Profiling UI opt-in ở desktop theo 0010: Version observations chỉ đọc, ca
 Compositor CPU dùng bảng decode sRGB 256 f64 khởi tạo từ công thức gốc và bỏ đóng góp alpha 0 theo 0011. Encode/rounding, layer order và document pixels giữ nguyên; renderer vẫn là reference CPU. Benchmark tách composite/PNG/launch/session là test opt-in, không thêm clock hoặc log vào worker production.
 
 GPU/presentation được đo ngoài sản phẩm bằng PresentMon ETW lọc PID theo 0012. QPC window trong workload report chỉ phân nhóm present, không thêm protocol hoặc liên kết GPU frame với document revision. Không coi DisplayLatency/idle interval là input-to-photon hoặc FPS sản phẩm; input metric NA tiếp tục là chưa kiểm chứng.
+
+Nghiệm thu input có guard verification RequireInputSamples theo 0013: cả hai input metric phải có sample số trên displayed row, nếu thiếu thì không tạo summary yêu cầu input. Đây là kiểm tra evidence ngoài sản phẩm, không thêm input giả hoặc thay đường command/session.

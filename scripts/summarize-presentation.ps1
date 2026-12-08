@@ -3,7 +3,8 @@ param(
     [Parameter(Mandatory)][string]$CapturePath,
     [Parameter(Mandatory)][ValidateRange(1,2147483647)][int]$DesktopProcessId,
     [Parameter(Mandatory)][string]$OutputPath,
-    [string]$WorkloadPath
+    [string]$WorkloadPath,
+    [switch]$RequireInputSamples
 )
 
 $ErrorActionPreference = 'Stop'
@@ -94,6 +95,13 @@ $summary = @{
     measurement = 'PresentMon v2 ETW timing for one process; workload groups use CPUStartQPC in [start,end). Includes idle/coalesced presents. Input fields, if present, are software estimates, not optical photon measurements or document commit latency. No FPS inferred.'
     capture = Summarize-Frames $rows; cases = $caseSummaries
 }
+if ($RequireInputSamples) {
+    $displayed = @($rows | Where-Object DisplayedTime -cne 'NA')
+    foreach ($column in @('AllInputToPhotonLatency','ClickToPhotonLatency')) {
+        if ($column -notin $metrics -or (Get-PresentationStats $displayed $column).count -eq 0) { throw "No displayed input timing samples: $column" }
+    }
+}
+$summary['input_samples_required'] = [bool]$RequireInputSamples
 $outputFile = [IO.File]::Open([IO.Path]::GetFullPath($OutputPath),[IO.FileMode]::CreateNew,[IO.FileAccess]::Write)
 try {
     $bytes = [Text.Encoding]::UTF8.GetBytes(($summary | ConvertTo-Json -Depth 20))

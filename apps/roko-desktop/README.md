@@ -71,3 +71,7 @@ Trong lúc collector chạy, dùng measure-desktop.ps1 như trên; report nay c�
 ```
 
 Summary kiểm tra PID/schema/clock/coverage, đếm NA riêng và không suy FPS từ idle interval. Bỏ --no_track_input chỉ khi cần kiểm tra metric input software; run đã thử có toàn NA, chưa chứng minh input-to-photon. Probe và số liệu GPU/DWM thật, binary hash, quyền chạy và giới hạn nằm ở [0012](../../docs/decisions/0012-windows-presentation-verification.md). Parser fixtures được chạy trong scripts/check.ps1; fixture không thay thế capture thật.
+
+Khi nghiệm thu input, thêm summarize-presentation.ps1 -RequireInputSamples: script từ chối thiếu cột hoặc không có sample số trên displayed row cho cả AllInputToPhotonLatency và ClickToPhotonLatency. Guard không biến software estimate thành photon timing quang học. Cần đối chứng chuột/bàn phím thật vì input từ automation chưa chứng minh cùng chuỗi sự kiện thiết bị của collector; hợp đồng và trạng thái ở [0013](../../docs/decisions/0013-input-timing-control.md).
+
+Lượt người dùng tự bắt đầu bằng F9 đã có input samples hợp lệ theo 0013. Windows Japanese IME preedit/native candidate/commit/cancel đã thử trên cửa sổ thật, field Unicode đúng và document revision không đổi theo [0014](../../docs/decisions/0014-windows-ime-candidate.md). Phạm vi này không thay thế kiểm chứng mọi IME, tablet hoặc optical photon latency.
