@@ -98,3 +98,9 @@ Architecture: ranh giới module và quyết định kỹ thuật. Core: dữ li
 ## Chưa cần ở giai đoạn này
 
 API key sinh ảnh, GPU AI chuyên dụng, ComfyUI, vector database, cloud backend, hệ plugin tổng quát, runtime rig trong game và giao diện chat tích hợp. Chúng không phải điều kiện để editor nhận lệnh từ một MCP client bên ngoài.
+
+### Tiến độ M3d ngày 2026-12-08
+
+IPC snapshot/change feed và attached MCP resources đã triển khai; thêm 4 integration test chạy subprocess thật. Baseline 108 test đạt Windows; fmt, Clippy -D warnings, policy 93 Rust file và parser/no-comment PowerShell đạt. Kiểm tra freshness cùng URI, metadata UI/AI, replay/close, session/cursor sai, ring hết hạn và snapshot recovery. Chưa coi native Codex attached, IME composition/tablet hoặc đo hiệu năng là đạt. Quyết định 0008 ghi hợp đồng và lifetime cấu hình phiên desktop.
+
+Cập nhật native M3d: đã gọi trực tiếp sáu tool roko_editor trong phiên Codex và đọc MCP resources; tạo/vẽ/preview, UI undo → native đọc revision 2 → native redo revision 3, save/export/poll/forget thành công. PNG preview/export cùng hash. Chi tiết và lỗi read đầu tiên đã resume nằm ở quyết định 0008; còn IME/tablet/workload hiệu năng.

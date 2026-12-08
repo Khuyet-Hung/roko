@@ -87,3 +87,5 @@ Timeline/frame/cel sẽ là phần model trong core; thuật toán thao tác n�
 `cargo run --locked -p roko-check` kiểm tra module đã đăng ký, vị trí manifest, package active/planned, dependency nội bộ/bên ngoài, comment Rust và giới hạn số dòng. Dùng Rust lexer để phân biệt comment với chuỗi ký tự chứa URL hoặc dấu comment.
 
 `scripts/check.ps1` bổ sung parser PowerShell để phát hiện comment/syntax lỗi trong script, sau đó chạy format, Clippy và test. Generated Cargo.lock và tài liệu Markdown không thuộc mã viết tay bị cấm comment. Kiểm tra dependency không chứng minh được ngữ nghĩa mọi lệnh; vẫn cần review luồng mutation và test tích hợp.
+
+M3d: bridge/service/feed.rs chuyển atomic Snapshot/Changes thành metadata JSON có session identity và cursor. mcp/resources.rs sở hữu discovery, URI validation, cache policy và resource errors; không thực thi mutation hay chứa gateway/storage mới. Sáu tool hiện có giữ nguyên.

@@ -9,6 +9,60 @@ use std::{
 };
 
 #[test]
+fn wire_feed_checks_identity_and_cursor_and_reads_do_not_allocate_mutations() {
+    let host = Host::start();
+    let mut client = host.client();
+    let initial = session(&mut client);
+    let snapshot = client
+        .execute(operation(
+            json!({"op":"snapshot","input":{"session_id":initial["session_id"]}}),
+        ))
+        .unwrap();
+    assert_eq!(snapshot.json["cursor"], "0");
+    assert!(snapshot.image.is_none());
+    for (op, cursor, session_id, expected) in [
+        (
+            "snapshot",
+            None,
+            "00000000-0000-4000-8000-000000000001",
+            "SESSION_CHANGED",
+        ),
+        (
+            "changes",
+            Some("0"),
+            "00000000-0000-4000-8000-000000000001",
+            "SESSION_CHANGED",
+        ),
+        (
+            "changes",
+            Some("01"),
+            initial["session_id"].as_str().unwrap(),
+            "INVALID_ID",
+        ),
+        (
+            "changes",
+            Some("1"),
+            initial["session_id"].as_str().unwrap(),
+            "INVALID_CURSOR",
+        ),
+    ] {
+        let mut input = json!({"session_id":session_id});
+        if let Some(cursor) = cursor {
+            input["cursor"] = cursor.into();
+        }
+        let error = client
+            .execute(operation(json!({"op":op,"input":input})))
+            .err()
+            .unwrap();
+        assert_eq!(error.code, expected);
+    }
+    assert_eq!(
+        session(&mut client)["next_request_id"],
+        initial["next_request_id"]
+    );
+}
+
+#[test]
 fn subprocess_owner_resumes_after_commit_without_response_and_does_not_execute_twice() {
     let host = Host::start();
     let mut observer = host.client();

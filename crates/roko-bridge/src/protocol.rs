@@ -46,12 +46,27 @@ pub enum HandshakeResponse {
     deny_unknown_fields
 )]
 pub enum Operation {
+    Snapshot(SnapshotInput),
+    Changes(ChangesInput),
     Session(EmptyInput),
     Document(InspectInput),
     Edit(EditInput),
     Preview(PreviewInput),
     File(FileInput),
     Job(JobInput),
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SnapshotInput {
+    pub session_id: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChangesInput {
+    pub session_id: String,
+    pub cursor: String,
 }
 
 #[derive(Serialize, Deserialize)]

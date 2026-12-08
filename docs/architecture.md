@@ -38,7 +38,7 @@ Layer chia sẻ dense pixel buffer bất biến bằng Arc; sửa dùng copy-on-
 
 MCP headless dùng rmcp với stdio bounded line 24 MiB; sáu tool vào cùng session owner, ảnh preview là PNG image content do IO/session worker encode. Tool file bị giới hạn trong root cấu hình. Schema dùng decimal-string cho u64 và base64/solid region cho pixel. Xem quyết định 0004 để biết lỗi, replay, path policy và giới hạn.
 
-Bridge M3b nhận stdio qua sidecar --connect rồi chuyển lệnh tới owner qua IPC authenticated. M3c đã kiểm chứng raw MCP client/process sidecar sửa document đang hiển thị trong desktop thật. Headless --root vẫn có owner độc lập. Native Codex attached còn nghiệm thu M3d; không suy ra native tool connection từ raw client.
+Bridge M3b nhận stdio qua sidecar --connect rồi chuyển lệnh tới owner qua IPC authenticated. M3c đã kiểm chứng raw MCP client/process sidecar sửa document đang hiển thị trong desktop thật. Headless --root vẫn có owner độc lập. Native Codex attached đã có bằng chứng trực tiếp M3d ở 0008; raw client trước đó là bằng chứng độc lập.
 
 Trong M2 chưa có UI, headless session có thể là document owner. Khi thêm UI, giữ nguyên command semantics và chỉ đổi cách kết nối tới owner.
 
@@ -55,3 +55,7 @@ Trong M2 chưa có UI, headless session có thể là document owner. Khi thêm 
 Mặc định ứng dụng đóng vai MCP server cho AI client bên ngoài. Chưa cần tích hợp LLM hoặc thanh toán API trong ứng dụng.
 
 Ảnh sinh từ provider là một asset đầu vào được nhập qua command; worker/model không trực tiếp thay đổi document. Mọi tác vụ AI cần vòng đọc → quan sát → sửa → preview → kiểm tra.
+
+## M3d — Resources cho AI
+
+Attached MCP đã có read-only resources qua bridge: roko://session/snapshot lấy cursor/documents atomically; roko://session/changes?cursor=<u64> trả event metadata sau cursor. Ring 256 entries, RESYNC_REQUIRED khi cursor cũ và INVALID_CURSOR khi vượt hiện tại. TTL 0/private, không pixel, không cấp mutation ID hoặc commit job. Headless giữ tools-only. Chi tiết ở [0008](decisions/0008-attached-change-resources.md). Native Codex attached và resources đã có tool call trực tiếp, UI undo/native redo cùng owner và PNG preview/export cùng hash theo 0008; desktop/raw IPC đã kiểm chứng M3c.

@@ -59,6 +59,151 @@ fn direct(client: &mut BridgeClient, value: Value) -> Value {
     client.execute(operation).unwrap().json
 }
 
+async fn resource(ai: &Client, uri: &str) -> Value {
+    let response = ai
+        .peer
+        .read_resource(rmcp::model::ReadResourceRequestParams::new(uri))
+        .await
+        .unwrap();
+    assert_eq!(response.ttl_ms, Some(0));
+    assert_eq!(response.cache_scope, Some(rmcp::model::CacheScope::Private));
+    assert_eq!(response.contents.len(), 1);
+    let rmcp::model::ResourceContents::TextResourceContents {
+        text,
+        mime_type,
+        uri: returned,
+        ..
+    } = &response.contents[0]
+    else {
+        panic!("expected JSON text resource");
+    };
+    assert_eq!(returned, uri);
+    assert_eq!(mime_type.as_deref(), Some("application/json"));
+    serde_json::from_str(text).unwrap()
+}
+
+#[tokio::test]
+async fn attached_resources_track_shared_commits_without_consuming_mutation_ids_or_caching_snapshots()
+ {
+    let host = Host::start();
+    let mut ai = Client::attach(&host.descriptor).await;
+    let resources = ai.peer.list_all_resources().await.unwrap();
+    assert_eq!(resources.len(), 1);
+    assert_eq!(resources[0].uri, "roko://session/snapshot");
+    let templates = ai.peer.list_all_resource_templates().await.unwrap();
+    assert_eq!(templates.len(), 1);
+    assert_eq!(templates[0].uri_template, "roko://session/changes{?cursor}");
+    let initial = resource(&ai, "roko://session/snapshot").await;
+    assert_eq!(initial["session_id"], ai.session);
+    assert_eq!(initial["cursor"], "0");
+    assert_eq!(initial["documents"], json!([]));
+    let target = ai.create().await;
+    let mut ui = BridgeClient::connect(&host.descriptor).unwrap();
+    let session = direct(&mut ui, json!({"op":"session","input":{}}));
+    let request = json!({"op":"edit","input":{"session_id":ai.session,"client_id":session["client_id"],"request_id":"1",
+        "action":{"op":"batch","target":target,"commands":[{"op":"create_layer","layer_id":"1","name":"shared"},solid("1",0,0,1,1,[255,0,0,255])]}}});
+    let edited = direct(&mut ui, request.clone());
+    assert_eq!(direct(&mut ui, request), edited);
+    let snapshot = resource(&ai, "roko://session/snapshot").await;
+    assert_eq!(snapshot["cursor"], "2");
+    assert_eq!(snapshot["documents"][0]["version"], edited["version"]);
+    let changes = resource(&ai, "roko://session/changes?cursor=0").await;
+    assert_eq!(changes["cursor"], "2");
+    assert_eq!(changes["changes"].as_array().unwrap().len(), 2);
+    assert_eq!(changes["changes"][1]["document"], snapshot["documents"][0]);
+    assert_eq!(
+        resource(&ai, "roko://session/changes?cursor=2").await["changes"],
+        json!([])
+    );
+    assert!(!snapshot.to_string().contains("rgba"));
+    assert_eq!(
+        ai.ok("roko_session", json!({})).await["next_request_id"],
+        "2"
+    );
+    let close = ai.mutation(json!({"op":"close","target":edited["version"]}));
+    ai.ok("roko_edit", close).await;
+    let closed = resource(&ai, "roko://session/changes?cursor=2").await;
+    assert_eq!(closed["changes"][0]["kind"], "closed");
+    assert_eq!(
+        resource(&ai, "roko://session/snapshot").await["documents"],
+        json!([])
+    );
+    ai.stop().await;
+}
+
+#[tokio::test]
+async fn resource_reads_reject_unknown_uris_and_invalid_cursors_and_headless_does_not_advertise_them()
+ {
+    let host = Host::start();
+    let ai = Client::attach(&host.descriptor).await;
+    for uri in [
+        "roko://session/snapshot?extra=1",
+        "roko://session/changes?cursor=00",
+        "roko://session/changes?cursor=-1",
+        "roko://session/changes?cursor=18446744073709551616",
+        "roko://session/changes?cursor=0&extra=1",
+        "roko://session/changes?cursor=1",
+    ] {
+        assert!(
+            ai.peer
+                .read_resource(rmcp::model::ReadResourceRequestParams::new(uri))
+                .await
+                .is_err(),
+            "{uri}"
+        );
+    }
+    ai.stop().await;
+    let headless = Client::start().await;
+    assert!(
+        headless
+            .peer
+            .peer_info()
+            .unwrap()
+            .capabilities
+            .resources
+            .is_none()
+    );
+    assert!(
+        headless
+            .peer
+            .read_resource(rmcp::model::ReadResourceRequestParams::new(
+                "roko://session/snapshot"
+            ))
+            .await
+            .is_err()
+    );
+    headless.stop().await;
+}
+
+#[tokio::test]
+async fn resource_expired_cursor_exposes_resync_error_data_and_snapshot_recovers() {
+    let host = Host::start();
+    let mut ai = Client::attach(&host.descriptor).await;
+    for _ in 0..129 {
+        let target = ai.create().await;
+        let input = ai.mutation(json!({"op":"close","target":target}));
+        ai.ok("roko_edit", input).await;
+    }
+    let error = ai
+        .peer
+        .read_resource(rmcp::model::ReadResourceRequestParams::new(
+            "roko://session/changes?cursor=0",
+        ))
+        .await
+        .unwrap_err();
+    let rmcp::service::ServiceError::McpError(error) = error else {
+        panic!("expected domain error data");
+    };
+    assert_eq!(error.data.unwrap()["error"]["code"], "RESYNC_REQUIRED");
+    let snapshot = resource(&ai, "roko://session/snapshot").await;
+    assert_eq!(snapshot["cursor"], "258");
+    assert_eq!(
+        resource(&ai, "roko://session/changes?cursor=258").await["changes"],
+        json!([])
+    );
+    ai.stop().await;
+}
+
 #[tokio::test]
 async fn attached_sdk_sidecar_and_another_client_edit_one_owner_with_binary_preview_and_files() {
     let host = Host::start();

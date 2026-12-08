@@ -7,6 +7,7 @@ mod fault;
 mod output;
 mod owner;
 mod paths;
+mod resources;
 mod schema;
 mod server;
 

@@ -1,8 +1,13 @@
 use crate::{backend::Backend, fault::Fault, output, owner::Owner, schema::*};
 use rmcp::{
-    ErrorData, ServerHandler,
+    ErrorData, RoleServer, ServerHandler,
     handler::server::{router::tool::ToolRouter, wrapper::Parameters},
-    model::{CallToolResult, Implementation, ServerCapabilities, ServerConfig},
+    model::{
+        CallToolResult, Implementation, ListResourceTemplatesResult, ListResourcesResult,
+        PaginatedRequestParams, ReadResourceRequestParams, ReadResourceResponse,
+        ServerCapabilities, ServerConfig,
+    },
+    service::RequestContext,
     tool, tool_handler, tool_router,
 };
 use roko_bridge::{BridgeClient, protocol::Operation};
@@ -14,7 +19,7 @@ use std::{
 #[derive(Clone)]
 pub struct HeadlessServer {
     owner: Arc<Mutex<Backend>>,
-    attached: bool,
+    pub(crate) attached: bool,
     tool_router: ToolRouter<Self>,
 }
 
@@ -39,25 +44,31 @@ impl HeadlessServer {
         })
     }
 
-    async fn run(&self, operation: Operation) -> Result<CallToolResult, ErrorData> {
+    pub(crate) async fn access(
+        &self,
+        operation: impl FnOnce(&mut Backend) -> Result<output::Response, Fault> + Send + 'static,
+    ) -> Result<Result<output::Response, Fault>, ErrorData> {
         let owner = self.owner.clone();
         tokio::task::spawn_blocking(move || {
-            let response = {
-                let mut owner = owner
-                    .lock()
-                    .map_err(|_| Fault::new("OWNER_FAILED", "session owner lock is poisoned"));
-                match &mut owner {
-                    Ok(owner) => owner.execute(operation),
-                    Err(error) => Err(Fault::new(&error.code, error.message.clone())),
-                }
-            };
-            match response {
-                Ok(response) => output::into_mcp(response),
-                Err(error) => CallToolResult::structured_error(error.json()),
-            }
+            let mut owner = owner
+                .lock()
+                .map_err(|_| Fault::new("OWNER_FAILED", "session owner lock is poisoned"))?;
+            operation(&mut owner)
         })
         .await
         .map_err(|error| ErrorData::internal_error(error.to_string(), None))
+    }
+
+    async fn run(&self, operation: Operation) -> Result<CallToolResult, ErrorData> {
+        Ok(
+            match self
+                .access(move |backend| backend.execute(operation))
+                .await?
+            {
+                Ok(response) => output::into_mcp(response),
+                Err(error) => CallToolResult::structured_error(error.json()),
+            },
+        )
     }
 }
 
@@ -126,9 +137,41 @@ impl HeadlessServer {
 
 #[tool_handler(router = self.tool_router)]
 impl ServerHandler for HeadlessServer {
+    async fn list_resources(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<ListResourcesResult, ErrorData> {
+        Ok(crate::resources::list(self.attached))
+    }
+
+    async fn list_resource_templates(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<ListResourceTemplatesResult, ErrorData> {
+        Ok(crate::resources::templates(self.attached))
+    }
+
+    async fn read_resource(
+        &self,
+        request: ReadResourceRequestParams,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<ReadResourceResponse, ErrorData> {
+        crate::resources::read(self, request.uri).await
+    }
+
     fn get_info(&self) -> ServerConfig {
-        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+        let capabilities = if self.attached {
+            ServerCapabilities::builder()
+                .enable_tools()
+                .enable_resources()
+                .build()
+        } else {
+            ServerCapabilities::builder().enable_tools().build()
+        };
+        ServerConfig::new(capabilities)
             .with_server_info(Implementation::new(if self.attached { "roko-attached" } else { "roko-headless" },env!("CARGO_PKG_VERSION")))
-            .with_instructions("Start with roko_session and read its mode. Attached mutations require its client_id and per-client request IDs. Headless has no client_id. Read metadata before editing. Retry exact envelopes. Poll jobs for images/file commits. Only pixel raster editing is implemented.")
+            .with_instructions("Start with roko_session and read its mode. Attached mutations require its client_id and per-client request IDs. Headless has no client_id. Attached resources provide an atomic snapshot/cursor and bounded changes; RESYNC_REQUIRED means read snapshot again. Read metadata before editing. Retry exact envelopes. Poll jobs for images/file commits. Only pixel raster editing is implemented.")
     }
 }
