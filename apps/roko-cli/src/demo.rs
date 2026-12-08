@@ -1,10 +1,19 @@
+use crate::client::Client;
 use crate::preview::checkerboard_preview;
-use roko_core::{Command, Document, Rect};
+use roko_session::{Action, Command, JobOutput, Rect, Reply};
 use std::{error::Error, path::Path};
 
 pub(crate) fn run(output: &Path) -> Result<(), Box<dyn Error>> {
     std::fs::create_dir_all(output)?;
-    let mut doc = Document::new("roko-demo-potion".into(), 32, 32)?;
+    let mut client = Client::new();
+    let Reply::Document(document) = client.request(Action::Create {
+        document_id: "roko-demo-potion".into(),
+        width: 32,
+        height: 32,
+    })?
+    else {
+        return Err("create did not return a document".into());
+    };
     let mut commands = vec![
         Command::CreateLayer {
             id: 1,
@@ -39,19 +48,62 @@ pub(crate) fn run(output: &Path) -> Result<(), Box<dyn Error>> {
             rgba: color.repeat(width as usize * height as usize),
         });
     }
-    doc.apply(0, commands)?;
-    roko_io::save_project(output.join("potion.roko"), &doc)?;
-    let restored = roko_io::load_project(output.join("potion.roko"))?;
-    roko_io::export_png(output.join("potion.png"), &restored)?;
-    roko_io::export_png(
-        output.join("potion-preview.png"),
-        &checkerboard_preview(&restored)?,
-    )?;
+    let Reply::Edited(version) = client.request(Action::Edit {
+        target: document.version,
+        commands,
+    })?
+    else {
+        return Err("edit did not return a revision".into());
+    };
+    let Reply::Job(save) = client.request(Action::Save {
+        target: version.clone(),
+        path: output.join("potion.roko"),
+    })?
+    else {
+        return Err("save did not return a job".into());
+    };
+    client.wait(save)?;
+    client.request(Action::Close { target: version })?;
+    let Reply::Job(open) = client.request(Action::Open {
+        path: output.join("potion.roko"),
+    })?
+    else {
+        return Err("open did not return a job".into());
+    };
+    let JobOutput::Opened(restored) = client.wait(open)? else {
+        return Err("open did not return a document".into());
+    };
+    let Reply::Job(export) = client.request(Action::Export {
+        target: restored.version.clone(),
+        path: output.join("potion.png"),
+    })?
+    else {
+        return Err("export did not return a job".into());
+    };
+    client.wait(export)?;
+    let Reply::Job(render) = client.request(Action::Preview {
+        target: restored.version.clone(),
+    })?
+    else {
+        return Err("preview did not return a job".into());
+    };
+    let JobOutput::Preview(preview) = client.wait(render)? else {
+        return Err("render did not return a preview".into());
+    };
+    let version = checkerboard_preview(&mut client, &preview)?;
+    let Reply::Job(export) = client.request(Action::Export {
+        target: version,
+        path: output.join("potion-preview.png"),
+    })?
+    else {
+        return Err("preview export did not return a job".into());
+    };
+    client.wait(export)?;
     println!(
         "Created {} (revision {}, {} layers)",
         output.display(),
-        restored.revision(),
-        restored.layers().len()
+        restored.version.revision,
+        restored.layers.len()
     );
     Ok(())
 }

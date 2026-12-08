@@ -1,7 +1,33 @@
 use crate::{Error, Result};
-use std::{fs::File, io::Write, path::Path};
+use std::{
+    fs::File,
+    io::Write,
+    path::{Path, PathBuf},
+};
+
+#[derive(Debug)]
+pub struct PreparedFile {
+    temporary: tempfile::NamedTempFile,
+    destination: PathBuf,
+}
+
+impl PreparedFile {
+    pub fn commit(self) -> Result<()> {
+        self.temporary
+            .persist(self.destination)
+            .map_err(|error| Error::Io(error.error))?;
+        Ok(())
+    }
+}
 
 pub(crate) fn atomic_write(path: &Path, write: impl FnOnce(&mut File) -> Result<()>) -> Result<()> {
+    prepare_write(path, write)?.commit()
+}
+
+pub(crate) fn prepare_write(
+    path: &Path,
+    write: impl FnOnce(&mut File) -> Result<()>,
+) -> Result<PreparedFile> {
     let parent = path
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
@@ -10,10 +36,10 @@ pub(crate) fn atomic_write(path: &Path, write: impl FnOnce(&mut File) -> Result<
     write(temporary.as_file_mut())?;
     temporary.as_file_mut().flush()?;
     temporary.as_file().sync_all()?;
-    temporary
-        .persist(path)
-        .map_err(|error| Error::Io(error.error))?;
-    Ok(())
+    Ok(PreparedFile {
+        temporary,
+        destination: path.to_owned(),
+    })
 }
 
 #[cfg(test)]

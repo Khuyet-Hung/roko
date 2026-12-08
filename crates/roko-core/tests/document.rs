@@ -367,3 +367,21 @@ fn history_byte_budget_evicts_old_groups_without_breaking_undo() {
             .all(|byte| *byte == 17)
     );
 }
+
+#[test]
+fn detached_layers_keep_original_pixels_when_live_document_changes_and_undoes() {
+    let mut document = new_doc();
+    document
+        .apply(0, vec![create(1), pixel(1, 0, 0, [255, 0, 0, 255])])
+        .unwrap();
+    let snapshot = document.layers().to_vec();
+    document
+        .apply(1, vec![pixel(1, 0, 0, [0, 0, 255, 255])])
+        .unwrap();
+    assert_eq!(&snapshot[0].pixels()[..4], &[255, 0, 0, 255]);
+    assert_eq!(&document.layer(1).unwrap().pixels()[..4], &[0, 0, 255, 255]);
+    document.undo(2).unwrap();
+    assert_eq!(document.layers(), snapshot);
+    document.redo(3).unwrap();
+    assert_eq!(&snapshot[0].pixels()[..4], &[255, 0, 0, 255]);
+}

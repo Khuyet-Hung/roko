@@ -46,7 +46,7 @@ Doctor chỉ là chẩn đoán. Dùng `./scripts/smoke-rust.ps1` để kiểm ch
 
 ## Thư viện cho dự án
 
-Dependency M1 đã được resolve/build và ghi trong Cargo.lock: thiserror, serde/serde_json, png và tempfile. Dùng crate `png` trực tiếp thay cho `image` vì phạm vi hiện tại chỉ cần PNG. egui/wgpu/rmcp/tokio dưới đây vẫn là đề xuất cho các milestone sau, chưa thêm vào dependency graph.
+Dependency M1 đã được resolve/build và ghi trong Cargo.lock: thiserror, serde/serde_json, png và tempfile. M2a thêm uuid v4 cho namespace session; worker/channel dùng thư viện chuẩn Rust. Dùng crate `png` trực tiếp thay cho `image` vì phạm vi hiện tại chỉ cần PNG. egui/wgpu/rmcp/tokio dưới đây vẫn là đề xuất cho các milestone sau, chưa thêm vào dependency graph.
 
 | Nhu cầu | Lựa chọn ban đầu | Ghi chú |
 | --- | --- | --- |

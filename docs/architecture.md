@@ -1,12 +1,12 @@
 # Kiến trúc và hợp đồng kỹ thuật
 
-Status: M1 headless core đã triển khai; GPU, GUI và MCP vẫn là thiết kế dự kiến.
+Status: M1 core và M2a session đã triển khai; GPU, GUI và MCP vẫn là thiết kế dự kiến.
 
 ## Ranh giới module
 
 [Phạm vi sản phẩm](product-scope.md), [cấu trúc repository](repository-layout.md) và [roadmap](roadmap.md) xác định quy mô, quyền sở hữu và điều kiện nghiệm thu. `config/architecture.json` là registry package và allowlist dependency được kiểm tra tự động.
 
-Các package active: core, render CPU, io, CLI trong apps và roko-check trong tools. Session/tools/ui/mcp/vfx/rig cùng executable desktop/MCP là planned, có thư mục trách nhiệm nhưng chưa có manifest/API. Quyết định nằm trong [0001](decisions/0001-workspace-boundaries.md).
+Các package active: core, render CPU, io, session, CLI trong apps và roko-check trong tools. Tools/ui/mcp/vfx/rig cùng executable desktop/MCP là planned, có thư mục trách nhiệm nhưng chưa có manifest/API. Quyết định nằm trong [0001](decisions/0001-workspace-boundaries.md) và [0003](decisions/0003-session-requests-and-jobs.md).
 
 ## Hợp đồng M1 đã triển khai
 
@@ -22,17 +22,20 @@ Các package active: core, render CPU, io, CLI trong apps và roko-check trong t
 
 ## Luồng sửa đổi
 
-Luồng đích: UI/MCP/CLI → session owner → command đã validate → commit và tăng revision → history → preview mới. Lõi M1 hiện được gọi trực tiếp bởi CLI; tại M2a cần chuyển CLI sang session.
+Luồng hiện tại: CLI → session owner → command đã validate → commit và tăng revision → history. UI/MCP sẽ gọi cùng session. CLI không còn phụ thuộc trực tiếp core/render/io.
+
+M2a bổ sung SessionId UUID, DocumentRef có generation và Version có revision; đóng/mở lại không nhận handle cũ. Request được so sánh nội dung chính xác, cache có giới hạn và high-water mark để từ chối replay đã hết hạn. Giới hạn, lỗi và thời hạn nằm trong quyết định 0003.
+
+Layer chia sẻ dense pixel buffer bất biến bằng Arc; sửa dùng copy-on-write. Snapshot cho worker giữ đúng revision mà không clone toàn raster trên owner. Open/read, render, encode và sync file tạm chạy trên worker. Session poll tiếp nhận kết quả và commit staged file hoặc document mở mới. Cancel trước commit cấm publish. Đây chưa phải storage tile, GPU hoặc đảm bảo độ trễ UI đã đo.
 
 MCP stdio là phương án đầu tiên. Cách bridge vào editor cần được kiểm chứng bằng spike: server/sidecar nhận stdio từ client rồi chuyển lệnh tới session qua IPC cục bộ có xác thực phiên. Chọn loại IPC sau khi thử Windows; không mở remote server trong milestone đầu.
 
 Trong M2 chưa có UI, headless session có thể là document owner. Khi thêm UI, giữ nguyên command semantics và chỉ đổi cách kết nối tới owner.
 
-## Các hợp đồng còn cần chốt ở M2/M3
+## Các hợp đồng còn cần chốt ở M2b/M3
 
-- Session identity, lựa chọn document và thời hạn snapshot phải rõ để không lẫn project/phiên.
+- Mapping namespace request có thứ tự của session sang định danh từ nhiều nguồn UI/MCP; quyền kết nối/IPC và reconnect.
 - Mapping tọa độ màn hình sang pixel phải có quy tắc làm tròn/zoom/pan/DPI được kiểm tra trong UI.
-- Request ID chống thực thi lặp trong phạm vi phiên với thời hạn/cache được mô tả rõ. Retry cùng ID khác nội dung phải báo lỗi.
 - Core commands có thể replay xác định. File/PNG export là tác dụng ngoài document, báo kết quả riêng và không giả vờ được hoàn tác bằng document undo.
 - Preview phải gắn document ID/revision và thông số crop/scale để client biết mình đang nhìn dữ liệu nào.
 - Capability và tool schema phản ánh phần đã triển khai. Không quảng bá rig/VFX chưa tồn tại.

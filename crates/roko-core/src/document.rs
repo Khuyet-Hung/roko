@@ -155,7 +155,7 @@ impl Document {
                     self.layers.push(Layer {
                         id,
                         name: name.clone(),
-                        pixels: vec![0; layer_bytes],
+                        pixels: vec![0; layer_bytes].into(),
                     });
                     deltas.push(Delta::Created { id, name });
                 }
@@ -223,7 +223,7 @@ impl Document {
                 Delta::Created { id, name } => self.layers.push(Layer {
                     id: *id,
                     name: name.clone(),
-                    pixels: vec![0; self.width as usize * self.height as usize * 4],
+                    pixels: vec![0; self.width as usize * self.height as usize * 4].into(),
                 }),
                 Delta::Pixels {
                     layer,

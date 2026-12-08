@@ -1,5 +1,5 @@
-use crate::atomic::atomic_write;
-use crate::{Error, Result};
+use crate::atomic::{atomic_write, prepare_write};
+use crate::{Error, PreparedFile, Result};
 use roko_core::{Document, Layer, MAX_LAYERS, canvas_byte_len};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -105,6 +105,10 @@ pub fn read_project(mut reader: impl Read) -> Result<Document> {
 
 pub fn save_project(path: impl AsRef<Path>, document: &Document) -> Result<()> {
     atomic_write(path.as_ref(), |file| write_project(file, document))
+}
+
+pub fn prepare_project(path: impl AsRef<Path>, document: &Document) -> Result<PreparedFile> {
+    prepare_write(path.as_ref(), |file| write_project(file, document))
 }
 
 pub fn load_project(path: impl AsRef<Path>) -> Result<Document> {

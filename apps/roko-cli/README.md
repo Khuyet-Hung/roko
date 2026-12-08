@@ -1,3 +1,3 @@
 # roko-cli
 
-Trạng thái: active, harness headless M1. Entry point và định tuyến ở main.rs; demo/preview là fixture kỹ thuật riêng. Hiện phụ thuộc core/render/io. Chuyển các luồng sản phẩm sang session khi hoàn thành M2a; không mở rộng CLI thành engine sửa document độc lập.
+Trạng thái: active, harness headless qua roko-session tại M2a. main.rs định tuyến; client.rs cấp request ID tuần tự và chờ job; demo/preview là fixture kỹ thuật riêng. Chỉ phụ thuộc roko-session. Tạo/sửa/đóng/mở/render/lưu/xuất đều đi qua session, không gọi trực tiếp core/render/io.

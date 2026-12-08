@@ -27,7 +27,7 @@ M0: đã cài Rust 1.100.1 (MSVC x64), rustfmt/clippy, Visual Studio Build Tools
 
 ## Thứ tự thực hiện
 
-Quy mô đầy đủ và mốc kế tiếp được quản lý trong [product-scope.md](product-scope.md), [repository-layout.md](repository-layout.md) và [roadmap.md](roadmap.md). Cấu trúc đã dành vị trí cho session, tools, UI, MCP, VFX và rig; các thư mục planned chưa được coi là implementation.
+Quy mô đầy đủ và mốc kế tiếp được quản lý trong [product-scope.md](product-scope.md), [repository-layout.md](repository-layout.md) và [roadmap.md](roadmap.md). Session đã active tại M2a; tools, UI, MCP, VFX và rig còn planned, chưa được coi là implementation.
 
 A0 đã hoàn thành local: executable chuyển vào apps, code tách module theo trách nhiệm, bỏ comment Rust, kiểm tra ranh giới dependency/vị trí package/comment tự động. Baseline đạt 27 test (23 sản phẩm, 4 policy), format và Clippy. Project/PNG demo sau refactor giống từng byte với kết quả trước đó. CI hosted chưa chạy.
 
@@ -43,7 +43,15 @@ Nghiệm thu: cùng chuỗi lệnh cho cùng kết quả; batch lỗi không đ�
 
 Đã triển khai M1: bốn crate core/render/io/cli, command API có revision và atomic batch, delta history, project v1 và PNG. `scripts/check.ps1` chạy fmt, Clippy và test workspace. CLI demo tạo sprite 32×32 hai layer, lưu/mở `.roko`, xuất PNG và preview nearest-neighbor 8x trên checkerboard. Đã xem preview; PNG xuất lại từ project có cùng SHA256. Workflow Windows/Ubuntu đã tạo nhưng chưa chạy trên GitHub; kiểm chứng hiện tại là local Windows. Chưa có GUI, MCP, frame animation hoặc benchmark GPU.
 
-### M2 — Vòng thao tác AI qua MCP
+### M2a — Session owner
+
+Đã triển khai SessionId UUID, DocumentRef có generation và Version có revision. Create/edit/undo/redo/close và job lifecycle dùng Request/Action chung. Cache giữ kết quả chính xác, từ chối conflict/expired thay vì thực thi lại. CLI chỉ phụ thuộc session.
+
+Open/preview/save/export chạy qua worker nhận snapshot copy-on-write. Session poll nhận kết quả và publish staged file; cancel trước commit giữ nguyên file đích. Job có trạng thái, giới hạn và khả năng forget/dọn output. Hợp đồng trong [quyết định 0003](decisions/0003-session-requests-and-jobs.md).
+
+Nghiệm thu local Windows đã đạt: 27 test session và một test core bổ sung cho snapshot, tổng baseline 55 test; format, Clippy, no-comment/dependency policy đều đạt. CLI demo/save/open/preview/export và lệnh re-export đã chạy thật. potion.roko, potion.png, potion-preview.png có cùng SHA256 với bản M1. Chưa kiểm chứng GUI, IPC, MCP transport hoặc hosted CI.
+
+### M2b — Vòng thao tác AI qua MCP
 
 MCP stdio cung cấp đọc document, chỉnh sửa có schema, render preview và undo. Bridge phải kết nối đúng document owner; không để editor và server mỗi bên sửa một bản sao riêng.
 

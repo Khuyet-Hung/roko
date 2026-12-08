@@ -9,9 +9,9 @@ Không coi scaffolding, test mock hoặc ảnh demo là tính năng hoàn chỉn
 | Mốc | Phạm vi | Điều kiện nghiệm thu | Trạng thái |
 | --- | --- | --- | --- |
 | M0 | Rust + MSVC/SDK | Build/link/run thật, toolchain cố định | Đã kiểm chứng local Windows |
-| M1 | Document core + persistence + CLI | Pixel chính xác; atomic batch; revision; undo/redo; save/load và PNG | Đã triển khai, 23 test sản phẩm local |
+| M1 | Document core + persistence + CLI | Pixel chính xác; atomic batch; revision; undo/redo; save/load và PNG | Đã triển khai; 24 test core/render/IO sau bổ sung snapshot M2a |
 | A0 | Phạm vi + cấu trúc + quy tắc code | Module ownership; policy thực thi; bỏ comment viết tay; giữ hành vi M1 | Đã kiểm chứng local Windows: 23 test sản phẩm + 4 test policy; PNG/project demo không đổi byte |
-| M2a | roko-session | Một owner, ID phiên/document, revision, dedupe theo request, job/cancel; CLI dùng session | Chưa triển khai |
+| M2a | roko-session | Một owner, ID phiên/document, revision, dedupe theo request, job/cancel; CLI dùng session | Đã kiểm chứng local Windows: 27 test session; baseline tổng 55 test, format/Clippy/policy đạt; demo project/PNG giữ nguyên byte |
 | M2b | MCP headless | Client thật: đọc → sửa → preview → undo → export; retry, stale write và lỗi payload | Chưa triển khai |
 | M3 | Desktop và MCP cùng phiên | Canvas/input/panel; cùng document owner; reconnect IPC; sửa tay/AI nhất quán | Chưa triển khai |
 | M4 | Pixel/animation MVP | Pencil/eraser/fill/selection, palette, frame/cel/timing, onion skin, tag, spritesheet | Chưa triển khai |

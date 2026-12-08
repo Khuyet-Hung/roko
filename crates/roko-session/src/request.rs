@@ -1,0 +1,121 @@
+use crate::{
+    Command, DocumentInfo, DocumentRef, Error, JobRef, MAX_PATH_BYTES, MAX_REQUEST_BYTES, Result,
+    SessionId, Version,
+};
+use std::path::PathBuf;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Request {
+    pub session: SessionId,
+    pub id: u64,
+    pub action: Action,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Action {
+    Create {
+        document_id: String,
+        width: u32,
+        height: u32,
+    },
+    Open {
+        path: PathBuf,
+    },
+    Close {
+        target: Version,
+    },
+    Edit {
+        target: Version,
+        commands: Vec<Command>,
+    },
+    Undo {
+        target: Version,
+    },
+    Redo {
+        target: Version,
+    },
+    Preview {
+        target: Version,
+    },
+    Save {
+        target: Version,
+        path: PathBuf,
+    },
+    Export {
+        target: Version,
+        path: PathBuf,
+    },
+    Cancel {
+        job: JobRef,
+    },
+    Forget {
+        job: JobRef,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Reply {
+    Document(DocumentInfo),
+    Edited(Version),
+    Job(JobRef),
+    Closed(DocumentRef),
+    Cancelled(JobRef),
+    Forgotten(JobRef),
+}
+
+impl Request {
+    pub(crate) fn retained_bytes(&self) -> Result<usize> {
+        let mut bytes = 256usize;
+        let target = match &self.action {
+            Action::Create { document_id, .. } => {
+                bytes += document_id.len();
+                None
+            }
+            Action::Edit { target, commands } => {
+                if commands.len() > roko_core::MAX_COMMANDS {
+                    return Err(Error::RequestTooLarge);
+                }
+                for command in commands {
+                    let length = match command {
+                        Command::CreateLayer { name, .. } => name.len(),
+                        Command::WritePixels { rgba, .. } => rgba.len(),
+                    };
+                    bytes = bytes
+                        .checked_add(length + 64)
+                        .ok_or(Error::RequestTooLarge)?;
+                    if bytes > MAX_REQUEST_BYTES {
+                        return Err(Error::RequestTooLarge);
+                    }
+                }
+                Some(target)
+            }
+            Action::Close { target }
+            | Action::Undo { target }
+            | Action::Redo { target }
+            | Action::Preview { target }
+            | Action::Save { target, .. }
+            | Action::Export { target, .. } => Some(target),
+            _ => None,
+        };
+        if let Some(target) = target {
+            bytes += target.document.document_id.len();
+        }
+        let path = match &self.action {
+            Action::Open { path } | Action::Save { path, .. } | Action::Export { path, .. } => {
+                Some(path)
+            }
+            _ => None,
+        };
+        if let Some(path) = path {
+            let length = path.as_os_str().as_encoded_bytes().len();
+            if length > MAX_PATH_BYTES {
+                return Err(Error::RequestTooLarge);
+            }
+            bytes += length;
+        }
+        if bytes > MAX_REQUEST_BYTES {
+            return Err(Error::RequestTooLarge);
+        }
+        Ok(bytes)
+    }
+}

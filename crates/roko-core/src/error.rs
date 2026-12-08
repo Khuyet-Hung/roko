@@ -1,7 +1,7 @@
 use crate::MAX_DIMENSION;
 use thiserror::Error;
 
-#[derive(Debug, Error, PartialEq, Eq)]
+#[derive(Clone, Debug, Error, PartialEq, Eq)]
 pub enum Error {
     #[error("canvas dimensions must be in 1..={MAX_DIMENSION}")]
     Dimensions,

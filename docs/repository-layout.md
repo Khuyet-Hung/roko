@@ -5,7 +5,7 @@
 ```text
 roko/
   apps/
-    roko-cli/             executable headless hiện có
+    roko-cli/             executable headless qua session
     roko-desktop/         vị trí dành cho ứng dụng desktop
     roko-mcp-server/      vị trí dành cho executable MCP
   crates/
@@ -37,7 +37,7 @@ roko/
   .github/workflows/     CI
 ```
 
-Thư mục dự kiến được lưu bằng README mô tả trách nhiệm, không có Cargo.toml hoặc `src` giả. Chỉ năm package đang active: core, render, io, cli và công cụ kiểm tra. Các vị trí còn lại đã được đăng ký trong policy nhưng chưa triển khai. Không đưa tất cả thư mục dự kiến vào Cargo workspace ngay.
+Thư mục dự kiến được lưu bằng README mô tả trách nhiệm, không có Cargo.toml hoặc `src` giả. Sáu package active: core, render, io, session, cli và công cụ kiểm tra. Bảy vị trí còn lại đã được đăng ký trong policy nhưng chưa triển khai. Không đưa tất cả thư mục dự kiến vào Cargo workspace ngay.
 
 ## Chiều phụ thuộc
 
@@ -53,10 +53,10 @@ Thư mục dự kiến được lưu bằng README mô tả trách nhiệm, khô
 | vfx, rig | core | Phụ thuộc desktop/UI/MCP |
 | desktop | ui, session, mcp | Tự triển khai business logic chỉnh sửa |
 | mcp-server | mcp, session | Tạo document owner thứ hai cho cùng phiên editor |
-| cli | core, render, io hiện tại | Phát triển thành một engine chỉnh sửa song song |
+| cli | session | Gọi trực tiếp core/render/io hoặc có engine chỉnh sửa riêng |
 | roko-check | Không có product crate | Được liên kết vào sản phẩm phát hành |
 
-CLI đang là harness M1. Khi session được kích hoạt, chuyển luồng CLI qua session và thu hẹp allowlist trong cùng milestone. Đây là khoản việc chuyển tiếp được ghi rõ, không phải ngoại lệ lâu dài cho UI/MCP.
+CLI đã chuyển qua session tại M2a; allowlist cũ core/render/io đã loại bỏ. Các adapter UI/MCP tiếp tục dùng owner và public contract đó.
 
 Dependency bên ngoài cũng nằm trong allowlist. Khi kích hoạt một module, chọn dependency thực tế, ghi quyết định và cập nhật policy; không cài toàn bộ GUI/AI ecosystem trong lúc chỉ scaffold thư mục.
 
@@ -65,7 +65,8 @@ Dependency bên ngoài cũng nằm trong allowlist. Khi kích hoạt một modul
 - core: `document.rs`, `command.rs`, `history.rs`, `layer.rs`, `geometry.rs`, `limits.rs`, `error.rs`; `lib.rs` là entry point/re-export.
 - render: `composite.rs` và `color.rs`.
 - io: `project.rs`, `png.rs`, `atomic.rs`, `error.rs`.
-- cli: `main.rs` định tuyến lệnh; `demo.rs` tạo fixture; `preview.rs` tạo preview dành cho demo.
+- session: `owner.rs`, `cache.rs`, `request.rs`, `jobs.rs`, `worker.rs`, `identity.rs`, `model.rs`, `limits.rs`, `error.rs`.
+- cli: `main.rs` định tuyến lệnh; `client.rs` điều phối request/poll; `demo.rs` tạo fixture; `preview.rs` tạo fixture preview qua session.
 
 Timeline/frame/cel sẽ là phần model trong core; thuật toán thao tác nằm ở tools/session. Nếu cần tách thêm crate vì trách nhiệm hoặc dependency khác nhau, cập nhật quyết định kiến trúc trước khi đổi registry. Tránh các module `utils`/`common` gom chức năng không có chủ sở hữu.
 

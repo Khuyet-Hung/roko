@@ -1,4 +1,5 @@
 use crate::{Layer, Rect};
+use std::sync::Arc;
 
 #[derive(Debug)]
 pub(crate) enum Delta {
@@ -31,9 +32,10 @@ pub(crate) fn swap_region(
         .find(|l| l.id == id)
         .expect("validated layer exists");
     let row_bytes = rect.width as usize * 4;
+    let destination = Arc::make_mut(&mut layer.pixels);
     for row in 0..rect.height as usize {
         let start = ((rect.y as usize + row) * width as usize + rect.x as usize) * 4;
-        layer.pixels[start..start + row_bytes]
+        destination[start..start + row_bytes]
             .swap_with_slice(&mut pixels[row * row_bytes..(row + 1) * row_bytes]);
     }
 }

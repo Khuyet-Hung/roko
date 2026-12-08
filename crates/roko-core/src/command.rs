@@ -1,6 +1,6 @@
 use crate::Rect;
 
-#[derive(Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Command {
     CreateLayer {
         id: u64,

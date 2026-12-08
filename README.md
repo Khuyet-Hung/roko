@@ -2,7 +2,7 @@
 
 Công cụ desktop viết bằng Rust để tạo asset game 2D, ưu tiên khả năng người dùng và AI cùng chỉnh sửa project qua MCP.
 
-**Trạng thái:** có Cargo workspace, document core và CLI demo không có GUI. MCP server, animation và editor desktop chưa được triển khai.
+**Trạng thái:** có document core, session owner và CLI headless. Mở/lưu/preview/xuất dùng job nền; sửa/undo/redo có revision và chống gọi trùng. MCP server, animation và editor desktop chưa được triển khai.
 
 - [Kế hoạch giai đoạn đầu](docs/phase-0.md)
 - [Môi trường và thư viện](docs/environment.md)
@@ -35,7 +35,8 @@ Demo sinh project `.roko` hai layer, PNG trong suốt 32×32 và preview 8x trê
 | `roko-core` | Layer, chỉnh vùng RGBA8, revision, batch nguyên tử, undo/redo dạng delta |
 | `roko-render` | CPU reference compositor: source-over trong linear light |
 | `roko-io` | Project v1 gồm metadata + pixel nhị phân; lưu thay thế qua file tạm; PNG |
-| `roko-cli` | Tạo demo và xuất PNG từ project |
+| `roko-session` | Document lifecycle, request replay, version và job/cancel/commit |
+| `roko-cli` | Tạo demo và xuất PNG qua session |
 
 Giới hạn ban đầu: canvas tối đa 1024×1024, 16 layer, 128 lệnh/batch, payload pixel 16 MiB/batch; history 128 nhóm và ngân sách 64 MiB. History không lưu vào project. Xem [hợp đồng kiến trúc](docs/architecture.md) trước khi mở rộng các giới hạn.
 
@@ -43,6 +44,8 @@ Workflow GitHub Actions kiểm tra trên Windows và Ubuntu khi repository đư�
 
 Mã viết tay không có comment, kể cả Rust doc comment. Giải thích kỹ thuật nằm trong docs/ và README của module. `scripts/check.ps1` kiểm tra quy tắc này, dependency và vị trí module trước khi chạy baseline Rust. `config/architecture.json` phân biệt package active/planned; các thư mục planned chưa có tính năng chạy được.
 
-Executable CLI nằm ở `apps/roko-cli`; thư viện dùng chung ở `crates/`; công cụ kiểm tra ở `tools/`. Các thư mục session/tools/ui/mcp/vfx/rig và desktop/MCP executable đã có vị trí cùng phạm vi trách nhiệm để triển khai theo roadmap.
+Executable CLI nằm ở `apps/roko-cli`; thư viện dùng chung ở `crates/`; công cụ kiểm tra ở `tools/`. Các thư mục tools/ui/mcp/vfx/rig và desktop/MCP executable đã có vị trí cùng phạm vi trách nhiệm để triển khai theo roadmap.
+
+[API session](crates/roko-session/README.md) mô tả cách dùng Request/Action, poll job và xử lý kết quả. Cache request chỉ tồn tại trong phiên; request hết hạn bị từ chối thay vì thực thi lại. Save/export gắn revision snapshot, không tự đánh dấu tài liệu hiện tại đã được lưu.
 
 Skills riêng của repository nằm trong `.agents/skills/`. Đây là hướng dẫn làm việc cho Codex, không phải các agent tự chạy hoặc thư viện của ứng dụng.
