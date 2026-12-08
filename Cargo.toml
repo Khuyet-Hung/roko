@@ -1,0 +1,25 @@
+[workspace]
+members = ["crates/roko-core", "crates/roko-render", "crates/roko-io", "crates/roko-cli"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+
+[workspace.dependencies]
+roko-core = { path = "crates/roko-core" }
+roko-render = { path = "crates/roko-render" }
+roko-io = { path = "crates/roko-io" }
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+png = "0.18"
+tempfile = "3"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+lto = "thin"

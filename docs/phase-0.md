@@ -1,0 +1,66 @@
+# Giai đoạn 0: chuẩn bị và chứng minh nền tảng
+
+## Mục tiêu
+
+Cho Codex đủ ngữ cảnh, công cụ và tiêu chí nghiệm thu để thực hiện dự án theo từng lát cắt chạy được. Codex phụ trách triển khai; người dùng quyết định phạm vi sản phẩm và đánh giá chất lượng trải nghiệm, mỹ thuật.
+
+## Trạng thái ngày 2026-12-08
+
+- [x] Kiểm tra thư mục dự án: trống trước khi chuẩn bị.
+- [x] Tìm thấy Git và ripgrep.
+- [x] Tạo AGENTS.md và ba skill riêng cho repository.
+- [x] Tạo script kiểm tra môi trường.
+- [x] Chạy doctor bình thường và kiểm tra chế độ Strict phát hiện prerequisite thiếu.
+- [x] Kiểm tra cấu trúc frontmatter cơ bản và đường dẫn tài nguyên của ba skill.
+- [x] Cài hoặc xác nhận Rust MSVC toolchain, rustfmt và clippy.
+- [x] Cài hoặc xác nhận MSVC C++ build tools và Windows SDK.
+- [x] Biên dịch và chạy chương trình Rust tối thiểu để kiểm chứng linker.
+- [x] Khởi tạo Git repository nếu chưa có, không ghi đè cấu hình người dùng.
+- [x] Pin Rust 1.100.1 đã build kiểm chứng trong rust-toolchain.toml.
+- [x] Chọn dependency tương thích và tạo Cargo.lock từ lần build workspace thực tế.
+- [x] Tạo Cargo workspace và baseline kiểm tra tự động.
+- [ ] Kiểm chứng MCP với một client thật.
+
+Validator skill chính thức đã được thử nhưng chưa chạy được vì Python runtime thiếu PyYAML. Kiểm tra cấu trúc cơ bản không thay thế đầy đủ validator; chạy lại `quick_validate.py` của skill-creator khi có PyYAML. Ba skill đã xuất hiện trong danh mục skill của phiên tiếp theo.
+
+M0: đã cài Rust 1.100.1 (MSVC x64), rustfmt/clippy, Visual Studio Build Tools 2022 17.14.45 và Windows SDK (library directory 10.0.26100.0). `doctor.ps1 -Strict` thành công. `smoke-rust.ps1` chạy thành công fmt, clippy với warnings-as-errors, compile, MSVC link và thực thi EXE. Không có yêu cầu reboot từ installer Microsoft.
+
+## Thứ tự thực hiện
+
+### M0 — Môi trường build
+
+Chạy doctor, chuẩn bị Rust và bộ linker Windows. Nghiệm thu bằng một chương trình Rust biên dịch và chạy được, không chỉ bằng `rustc --version`. Cài fmt/clippy. Nếu sandbox hạn chế tải hoặc cài ngoài workspace, thực hiện qua cơ chế cấp quyền phù hợp và ghi rõ trạng thái.
+
+### M1 — Document core không có GUI
+
+Document RGBA8 nhỏ, layer có ID, lệnh tạo layer và chỉnh vùng pixel, revision, một nhóm undo/redo, lưu/mở project phiên bản đầu và xuất PNG. Chốt quy ước tọa độ/alpha trong kiến trúc trước khi viết renderer.
+
+Nghiệm thu: cùng chuỗi lệnh cho cùng kết quả; batch lỗi không để lại sửa đổi một phần; undo/redo phục hồi đúng pixel; lưu/mở không mất dữ liệu; phát hiện revision cũ.
+
+Đã triển khai M1: bốn crate core/render/io/cli, command API có revision và atomic batch, delta history, project v1 và PNG. `scripts/check.ps1` chạy fmt, Clippy và test workspace. CLI demo tạo sprite 32×32 hai layer, lưu/mở `.roko`, xuất PNG và preview nearest-neighbor 8x trên checkerboard. Đã xem preview; PNG xuất lại từ project có cùng SHA256. Workflow Windows/Ubuntu đã tạo nhưng chưa chạy trên GitHub; kiểm chứng hiện tại là local Windows. Chưa có GUI, MCP, frame animation hoặc benchmark GPU.
+
+### M2 — Vòng thao tác AI qua MCP
+
+MCP stdio cung cấp đọc document, chỉnh sửa có schema, render preview và undo. Bridge phải kết nối đúng document owner; không để editor và server mỗi bên sửa một bản sao riêng.
+
+Nghiệm thu: Codex/client thật tạo sprite 32×32, tạo layer, vẽ hình đơn giản, nhận preview, đổi màu, undo và xuất PNG đúng pixel. Ghi lại request/result và artifact có thể kiểm tra. Thử revision cũ và gọi lại request để kiểm tra chống thực thi trùng. Mock/unit test chưa đủ chứng minh kết nối thật.
+
+### M3 — Editor desktop tối thiểu
+
+Thử eframe/egui với backend wgpu: canvas, zoom/pan, pencil/eraser, layer và undo. MCP sửa đúng document đang hiển thị. Kiểm tra DPI, tọa độ, bàn phím và nhập tiếng Việt; thử pressure nếu có thiết bị.
+
+Nghiệm thu: sửa bằng tay và MCP cho kết quả nhất quán, preview phản ánh thay đổi, UI vẫn phản hồi khi có job nền.
+
+### M4 — Pixel animation MVP
+
+Thêm palette, selection/fill, frame/cel, timing, onion skin và spritesheet + metadata. Đưa CI vào cùng lúc Cargo workspace xuất hiện; tăng kiểm tra theo tính năng thực tế.
+
+## Phân vai công việc
+
+Architecture: ranh giới module và quyết định kỹ thuật. Core: dữ liệu/lệnh/history. UI: thao tác và preview. MCP: giao thức và kết nối AI. Verification: kiểm chứng artifact và hồi quy.
+
+Đây là các vai công việc; một Codex có thể thực hiện tuần tự. Chưa tạo cấu hình multi-agent. Chỉ cân nhắc chia agent khi có module độc lập và nhu cầu thực tế.
+
+## Chưa cần ở giai đoạn này
+
+API key sinh ảnh, GPU AI chuyên dụng, ComfyUI, vector database, cloud backend, hệ plugin tổng quát, runtime rig trong game và giao diện chat tích hợp. Chúng không phải điều kiện để editor nhận lệnh từ một MCP client bên ngoài.

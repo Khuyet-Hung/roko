@@ -1,0 +1,18 @@
+[package]
+name = "roko-io"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+roko-core.workspace = true
+roko-render.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+png.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true
