@@ -7,7 +7,8 @@ param(
     [ValidateSet('debug','release','custom')][string]$BuildProfile = 'custom',
     [ValidateRange(3,100)][int]$EditSamples = 12,
     [ValidateRange(1,10)][int]$PreviewSamples = 3,
-    [ValidateRange(0,30)][int]$HoldLastCaseSeconds = 0
+    [ValidateRange(0,30)][int]$HoldLastCaseSeconds = 0,
+    [ValidateRange(0,10)][int]$SettleEachCaseSeconds = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -154,6 +155,7 @@ try {
         $desktop.Refresh()
         $cpuBefore = $desktop.TotalProcessorTime.TotalMilliseconds
         $caseTimer = [Diagnostics.Stopwatch]::StartNew()
+        $caseStartedQpc = [Diagnostics.Stopwatch]::GetTimestamp()
         $id = "bench-$($case.size)-$($case.layers)-$([guid]::NewGuid().ToString('N').Substring(0,8))"
         $mutation = New-BenchmarkMutation @{ op = 'create'; document_id = $id; width = $case.size; height = $case.size }
         $script:target = (Invoke-BenchmarkTool 'roko_edit' $mutation).structuredContent.document.version
@@ -173,16 +175,19 @@ try {
         $previews = [System.Collections.Generic.List[double]]::new()
         for ($iteration = 0; $iteration -lt $PreviewSamples; $iteration++) { $previews.Add((Measure-BenchmarkPreview)) }
         $caseTimer.Stop()
+        $caseFinishedQpc = [Diagnostics.Stopwatch]::GetTimestamp()
         [IO.File]::WriteAllBytes((Join-Path $outputPath "case-$($case.size)-$($case.layers).png"), $script:lastPreviewBytes)
         $desktop.Refresh()
         $script:caseResults.Add(@{
             size = $case.size; layers = $case.layers; preview_png_sha256 = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($script:lastPreviewBytes)); edit_ack = (Get-BenchmarkSummary $edits.ToArray()); preview_png_ready = (Get-BenchmarkSummary $previews.ToArray())
             sampled_peak_working_set_bytes = $script:sampledWorkingSet; process_lifetime_peak_working_set_bytes = $desktop.PeakWorkingSet64
             private_bytes_after = $desktop.PrivateMemorySize64; desktop_cpu_ms = $desktop.TotalProcessorTime.TotalMilliseconds - $cpuBefore; elapsed_ms = $caseTimer.Elapsed.TotalMilliseconds
+            started_qpc = $caseStartedQpc.ToString([Globalization.CultureInfo]::InvariantCulture); finished_qpc = $caseFinishedQpc.ToString([Globalization.CultureInfo]::InvariantCulture)
         })
         $script:caseResults[-1] | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $outputPath "case-$($case.size)-$($case.layers).json")
         Write-Output "DONE: $($case.size)x$($case.size), $($case.layers) layers"
         if ($case.size -eq 1024 -and $case.layers -eq 16 -and $HoldLastCaseSeconds -gt 0) { Start-Sleep -Seconds $HoldLastCaseSeconds }
+        if ($SettleEachCaseSeconds -gt 0) { Start-Sleep -Seconds $SettleEachCaseSeconds }
         Close-BenchmarkDocument
         $script:target = $null
     }
@@ -192,9 +197,10 @@ try {
 } finally {
     if ($started) {
         $report = @{
-            schema_version = 1; transport_retries = @($script:transportRetries.ToArray()); script_sha256 = $scriptHash; measured_at_utc = [DateTime]::UtcNow.ToString('o'); failure = $script:failure; cases = @($script:caseResults.ToArray())
+            schema_version = 1; after_case_settle_seconds = $SettleEachCaseSeconds; last_case_extra_hold_seconds = $HoldLastCaseSeconds; transport_retries = @($script:transportRetries.ToArray()); script_sha256 = $scriptHash; measured_at_utc = [DateTime]::UtcNow.ToString('o'); failure = $script:failure; cases = @($script:caseResults.ToArray())
             baseline_working_set_bytes = $baselineWorkingSet; profile = $BuildProfile; operating_system = [Environment]::OSVersion.VersionString; server_sha256 = (Get-FileHash -LiteralPath $serverPath).Hash
             desktop_sha256 = (Get-FileHash -LiteralPath $desktop.Path).Hash; logical_processors = [Environment]::ProcessorCount
+            desktop_process_id = $DesktopProcessId; qpc_frequency = [Diagnostics.Stopwatch]::Frequency
             measurement = 'PowerShell MCP stdio round trips to a separate visible desktop; CPU preview plus PNG transport; working set sampled after RPC; peak working set is process lifetime. Includes measurement overhead. Not GPU FPS, input-to-photon latency or Linux RSS.'
             unfinished_target = $script:target; unfinished_jobs = @($script:activeJobs)
         }

@@ -91,3 +91,7 @@ Timeline/frame/cel sẽ là phần model trong core; thuật toán thao tác n�
 M3d: bridge/service/feed.rs chuyển atomic Snapshot/Changes thành metadata JSON có session identity và cursor. mcp/resources.rs sở hữu discovery, URI validation, cache policy và resource errors; không thực thi mutation hay chứa gateway/storage mới. Sáu tool hiện có giữ nguyên.
 
 M3d workload/input: scripts/measure-desktop.ps1 là harness verification độc lập; ui/editor/tests.rs kiểm tra text focus/IME events, controller/tests.rs kiểm tra preview race qua owner thật. Không đưa process metrics hoặc benchmark logic vào core/session hay giao diện người dùng.
+
+M3d profiling: ui/observation.rs chỉ tham chiếu Version của metadata và preview được enqueue; desktop/profiling.rs giữ capture bounded và ghi JSON ở on_exit/Drop. scripts/summarize-ui-profile.ps1 sở hữu thống kê report, không đưa profiling/file I/O vào core/session hoặc callback từng frame.
+
+M3d presentation: scripts/measure-desktop.ps1 ghi QPC window từng workload; summarize-presentation.ps1 đọc CSV PresentMon process riêng và phân nhóm theo window. test-presentation-summary.ps1 kiểm tra parser bằng fixture tách biệt; chỉ capture ETW thật mới là bằng chứng GPU. Không thêm PresentMon hoặc ETW vào dependency sản phẩm.

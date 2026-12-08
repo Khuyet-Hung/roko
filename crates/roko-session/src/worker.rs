@@ -6,6 +6,9 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
 };
 
+#[cfg(test)]
+mod measurements;
+
 pub(crate) enum Task {
     Open(PathBuf),
     Preview {

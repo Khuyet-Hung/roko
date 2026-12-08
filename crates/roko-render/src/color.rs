@@ -1,4 +1,11 @@
-pub(crate) fn decode_srgb(value: u8) -> f64 {
+use std::sync::OnceLock;
+
+pub(crate) fn decode_table() -> &'static [f64; 256] {
+    static TABLE: OnceLock<[f64; 256]> = OnceLock::new();
+    TABLE.get_or_init(|| std::array::from_fn(|value| decode_srgb(value as u8)))
+}
+
+fn decode_srgb(value: u8) -> f64 {
     let s = value as f64 / 255.0;
     if s <= 0.04045 {
         s / 12.92

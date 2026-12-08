@@ -42,3 +42,32 @@ cargo build --release --locked --offline -p roko-desktop -p roko-mcp-server
 Script tạo bốn case canvas/layer, warmup rồi lưu raw samples edit ack/preview PNG, sampled working set, process lifetime peak working set và binary hash. Caller phải ghép đúng descriptor và PID. Tạo session desktop mới cho mỗi run; không dùng document đang làm việc. Các phép đo không bao gồm GPU FPS hoặc input-to-photon latency. Khi thất bại, report giữ target/job chưa cleanup để review; không tự khẳng định mutation chưa chạy. Phương pháp, baseline và giới hạn ở [0009](../../docs/decisions/0009-desktop-workload-and-input.md).
 
 Harness retry nguyên envelope một lần khi gặp OUTCOME_UNKNOWN trên cùng sidecar/client/session và ghi transport_retries. Measured RPC gồm thời gian hai attempt; lỗi còn lại vẫn dừng run. PNG từng case được lưu sau cửa sổ đo preview để kiểm chứng độc lập. Release baseline cuối và kiểm tra UniKey nằm ở 0009; native debug hiện tại không được tự thay bằng bản release.
+
+## Profiling CPU của UI
+
+Bật riêng khi cần đo. Parent directory phải tồn tại; đường dẫn report phải là file mới:
+
+```powershell
+.local/target-m3a-check/release/roko-desktop.exe --root .local/performance-workspace --profile-output .local/ui-profile-evidence/frames.json
+./scripts/summarize-ui-profile.ps1 -ProfilePath .local/ui-profile-evidence/frames.json -OutputPath .local/ui-profile-evidence/summary.json
+```
+
+Chạy workload qua descriptor của cửa sổ này, đóng hết document kiểm thử rồi đóng cửa sổ để report được ghi. CPU callback và metadata-frame-to-paint-queue là hai metric riêng; chúng không bao gồm GPU/presentation hoặc input-to-photon. Raw inter-callback gap có cả idle repaint 100 ms. Report giới hạn 20000 frame/4096 observation và ghi dropped/invalidated/pending counts; summary từ chối capture incomplete hoặc vượt cap. Chi tiết ở [0010](../../docs/decisions/0010-ui-frame-profiling.md).
+
+Khi cần xác nhận UI có preview của revision cuối trong từng case, dùng measure-desktop.ps1 -SettleEachCaseSeconds 2. Khoảng chờ nằm ngoài cửa sổ đo MCP. Summary giữ completed_versions, tách CPU callback chờ preview/đã có preview; latency chỉ gồm các version completed. Số callback không đồng nhất với số frame monitor, đặc biệt khi có egui multipass. Báo cáo runtime tại 0010 ghi cả số chậm và nhanh, không chọn một run làm SLA.
+
+## GPU/presentation trên Windows
+
+Đo ngoài sản phẩm bằng PresentMon console portable 2.6.1 đã xác minh checksum/chữ ký, không cài MSI/service. Dùng cửa sổ/root/PID riêng và file CSV mới. Collector cần quyền ETW (lần kiểm chứng dùng UAC do người dùng đồng ý); không tự đổi nhóm quyền hệ điều hành. Chạy collector trước harness, bảo đảm cửa sổ timed capture bao phủ cả bốn case:
+
+```powershell
+PresentMon-2.6.1-x64.exe --process_id <PID-desktop-riêng> --output_file <new-capture.csv> --qpc_time --v2_metrics --no_console_stats --no_track_input --session_name RokoPresentation --timed 90 --terminate_after_timed
+```
+
+Trong lúc collector chạy, dùng measure-desktop.ps1 như trên; report nay có QPC window của từng case. Đợi collector kết thúc thành công và file CSV đóng trước tổng hợp:
+
+```powershell
+./scripts/summarize-presentation.ps1 -CapturePath <capture.csv> -DesktopProcessId <PID-đã-đo> -WorkloadPath <workload/desktop-benchmark.json> -OutputPath <new-summary.json>
+```
+
+Summary kiểm tra PID/schema/clock/coverage, đếm NA riêng và không suy FPS từ idle interval. Bỏ --no_track_input chỉ khi cần kiểm tra metric input software; run đã thử có toàn NA, chưa chứng minh input-to-photon. Probe và số liệu GPU/DWM thật, binary hash, quyền chạy và giới hạn nằm ở [0012](../../docs/decisions/0012-windows-presentation-verification.md). Parser fixtures được chạy trong scripts/check.ps1; fixture không thay thế capture thật.

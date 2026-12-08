@@ -1,5 +1,6 @@
 use eframe::egui;
 use roko_session::{GatewayHost, GatewayOperation, GatewayResponse};
+mod profiling;
 
 struct Desktop {
     editor: roko_ui::Editor,
@@ -7,10 +8,12 @@ struct Desktop {
     _owner: GatewayHost,
     confirm_close: bool,
     allow_close: bool,
+    profiler: Option<profiling::Profiler>,
 }
 
 impl eframe::App for Desktop {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let started = self.profiler.as_ref().map(|_| std::time::Instant::now());
         let ctx = ui.ctx().clone();
         if ctx.input(|input| input.viewport().close_requested())
             && !self.allow_close
@@ -30,19 +33,42 @@ impl eframe::App for Desktop {
                 });
             });
         }
+        if let (Some(profiler), Some(started)) = (&mut self.profiler, started) {
+            profiler.record(started, started.elapsed(), self.editor.frame_observation());
+        }
+    }
+
+    fn on_exit(&mut self) {
+        if let Some(profiler) = &mut self.profiler {
+            profiler.finish();
+        }
     }
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args_os().skip(1);
     if args.next().as_deref() != Some(std::ffi::OsStr::new("--root")) {
-        return Err("usage: roko-desktop --root <existing-directory>".into());
+        return Err(
+            "usage: roko-desktop --root <existing-directory> [--profile-output <new-file>]".into(),
+        );
     }
     let root = std::path::PathBuf::from(args.next().ok_or("--root requires a directory")?)
         .canonicalize()?;
+    let profile_path = match args.next() {
+        Some(flag) if flag == "--profile-output" => Some(std::path::PathBuf::from(
+            args.next()
+                .ok_or("--profile-output requires a new file path")?,
+        )),
+        Some(_) => return Err("unexpected argument".into()),
+        None => None,
+    };
     if args.next().is_some() {
         return Err("unexpected argument".into());
     }
+    let profiler = profile_path
+        .as_deref()
+        .map(profiling::Profiler::create)
+        .transpose()?;
     let owner = GatewayHost::start(&root)?;
     let bridge = roko_bridge::BridgeHost::start(owner.handle(), &root)?;
     let GatewayResponse::Registered { session, client } = owner
@@ -86,6 +112,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 _owner: owner,
                 confirm_close: false,
                 allow_close: false,
+                profiler,
             }))
         }),
     )?;

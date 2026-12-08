@@ -61,3 +61,9 @@ Mặc định ứng dụng đóng vai MCP server cho AI client bên ngoài. Chư
 Attached MCP đã có read-only resources qua bridge: roko://session/snapshot lấy cursor/documents atomically; roko://session/changes?cursor=<u64> trả event metadata sau cursor. Ring 256 entries, RESYNC_REQUIRED khi cursor cũ và INVALID_CURSOR khi vượt hiện tại. TTL 0/private, không pixel, không cấp mutation ID hoặc commit job. Headless giữ tools-only. Chi tiết ở [0008](decisions/0008-attached-change-resources.md). Native Codex attached và resources đã có tool call trực tiếp, UI undo/native redo cùng owner và PNG preview/export cùng hash theo 0008; desktop/raw IPC đã kiểm chứng M3c.
 
 UI xử lý STALE_REVISION của StartPreview nền bằng snapshot mới; không coi đó là mutation thất bại và không gửi lại edit. Lỗi stale của mutation vẫn hiển thị. Hợp đồng cùng owner/version và namespace request ID không thay đổi; xem quyết định 0009.
+
+Profiling UI opt-in ở desktop theo 0010: Version observations chỉ đọc, capture bounded và ghi JSON ngoài callback frame; serde_json chỉ thêm tại executable desktop. Metric CPU callback và metadata-to-paint-queue không thay protocol MCP, không đại diện GPU/presentation/input-to-photon.
+
+Compositor CPU dùng bảng decode sRGB 256 f64 khởi tạo từ công thức gốc và bỏ đóng góp alpha 0 theo 0011. Encode/rounding, layer order và document pixels giữ nguyên; renderer vẫn là reference CPU. Benchmark tách composite/PNG/launch/session là test opt-in, không thêm clock hoặc log vào worker production.
+
+GPU/presentation được đo ngoài sản phẩm bằng PresentMon ETW lọc PID theo 0012. QPC window trong workload report chỉ phân nhóm present, không thêm protocol hoặc liên kết GPU frame với document revision. Không coi DisplayLatency/idle interval là input-to-photon hoặc FPS sản phẩm; input metric NA tiếp tục là chưa kiểm chứng.

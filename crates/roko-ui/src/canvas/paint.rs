@@ -57,6 +57,7 @@ impl Canvas {
                     Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
                     Color32::WHITE,
                 );
+                self.painted = true;
             }
         } else {
             painter.text(

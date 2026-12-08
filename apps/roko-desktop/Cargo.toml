@@ -10,6 +10,7 @@ roko-ui.workspace = true
 roko-session.workspace = true
 roko-bridge.workspace = true
 eframe.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true

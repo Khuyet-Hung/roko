@@ -39,6 +39,63 @@ fn editor(root: &std::path::Path) -> (GatewayHost, Editor) {
     (host, editor)
 }
 
+#[test]
+fn observation_requires_paint_and_rejects_texture_after_metadata_clear_or_generation_change() {
+    let root = tempfile::tempdir().unwrap();
+    let (_host, mut editor) = editor(root.path());
+    let ctx = egui::Context::default();
+    assert!(editor.frame_observation().painted_preview.is_none());
+    let deadline = std::time::Instant::now() + Duration::from_secs(8);
+    loop {
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(1000.0, 700.0),
+                )),
+                focused: true,
+                ..Default::default()
+            },
+            |ui| editor.show(ui),
+        );
+        output.textures_delta.clear();
+        if editor.frame_observation().painted_preview.is_some() {
+            break;
+        }
+        assert!(std::time::Instant::now() < deadline);
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    assert_eq!(
+        editor.frame_observation().document,
+        editor.frame_observation().painted_preview
+    );
+    editor.controller.documents.clear();
+    editor.controller.active = None;
+    assert!(editor.frame_observation().document.is_none());
+    assert!(editor.frame_observation().painted_preview.is_none());
+    editor
+        .controller
+        .documents
+        .push(roko_session::DocumentInfo {
+            version: roko_session::Version {
+                document: roko_session::DocumentRef {
+                    session: editor.controller.session,
+                    document_id: "input".into(),
+                    generation: 2,
+                },
+                revision: 0,
+            },
+            width: 2,
+            height: 1,
+            last_layer_id: 0,
+            layers: vec![],
+            can_undo: false,
+            can_redo: false,
+        });
+    editor.controller.active = Some(editor.controller.documents[0].version.document.clone());
+    assert!(editor.frame_observation().painted_preview.is_none());
+}
+
 fn frame(editor: &mut Editor, ctx: &egui::Context, events: Vec<Event>, focus: bool) {
     let mut output = ctx.run_ui(
         egui::RawInput {

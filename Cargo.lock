@@ -2880,6 +2880,7 @@ dependencies = [
  "roko-bridge",
  "roko-session",
  "roko-ui",
+ "serde_json",
 ]
 
 [[package]]

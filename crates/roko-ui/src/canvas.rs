@@ -15,6 +15,7 @@ struct Gesture {
 pub(crate) struct Canvas {
     pub view: Viewport,
     texture: Option<(Version, TextureHandle)>,
+    painted: bool,
     checker: Option<TextureHandle>,
     gesture: Option<Gesture>,
     panning: bool,
@@ -23,6 +24,13 @@ pub(crate) struct Canvas {
 }
 
 impl Canvas {
+    pub(crate) fn painted_version(&self) -> Option<&Version> {
+        self.texture
+            .as_ref()
+            .filter(|_| self.painted)
+            .map(|(version, _)| version)
+    }
+
     pub fn cancel(&mut self) {
         self.gesture = None;
         self.blocked = true;
@@ -33,6 +41,7 @@ impl Canvas {
     }
 
     pub fn show(&mut self, ui: &mut Ui, controller: &mut Controller, color: [u8; 4], eraser: bool) {
+        self.painted = false;
         let (area, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
         let painter = ui.painter_at(area);
         painter.rect_filled(area, 0.0, Color32::from_rgb(22, 24, 29));
