@@ -1,0 +1,4 @@
+- Product adapters use roko-session Request/Action; document state stays independent of UI, MCP and AI types. Architecture contracts: docs/architecture.md and config/architecture.json.
+- Owner/module map: docs/repository-layout.md. Product scope and current acceptance: docs/product-scope.md, docs/roadmap.md and docs/phase-0.md.
+- For coding conventions, tool selection and required validation, read `mem:development_workflow`; for memory updates, read `mem:memory_maintenance`.
+- Source and current Markdown contracts take precedence over these navigation notes.

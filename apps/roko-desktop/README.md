@@ -21,6 +21,8 @@ Rectangle R: kéo chọn vùng (gồm hai pixel đầu/cuối), Fill region tô 
 
 Flip horizontal/Flip vertical lật đúng RGBA của layer được chọn trong rectangle, gồm RGB ẩn. Worker tính rồi owner commit thành một undo group; vùng đối xứng là no-op. Cancel operation dùng chung cho Fill/Flip. Vùng chọn giữ nguyên sau lật. Chi tiết/bằng chứng: [0018](../../docs/decisions/0018-region-flip.md).
 
+Roko clipboard: chọn rectangle rồi Copy Ctrl+C hoặc Cut Ctrl+X; ảnh chưa đổi và nguồn hiện viền nét đứt. Click canvas đặt góc trên trái đích, rồi Paste Ctrl+Shift+V. Paste thành công tự bỏ vùng chọn, viền nguồn và marker đích. Copy vẫn giữ clipboard để Paste lại; Cut chỉ xóa nguồn sau khi paste thành công và kết thúc mode. Esc hủy mode, giữ nguồn. Không còn Move region hoặc ô Destination X/Y. Paste thay bytes, kể cả transparent; đích vượt canvas bị từ chối toàn bộ. Cut hỗ trợ chồng vùng, cùng document là một undo group. Clipboard giữ đúng RGBA ẩn giữa document trong cùng phiên, không nhập/xuất raster qua clipboard Windows. Ô chữ vẫn dùng clipboard text bình thường; Ctrl+Shift+V dành cho raster vì backend có thể không gửi Ctrl+V khi clipboard OS rỗng. Undo/redo đổi document, không quay lui clipboard hoặc geometry selection. Xem [0020](../../docs/decisions/0020-deferred-cut.md).
+
 ## Kết nối AI vào cửa sổ này
 
 Mở AI connection ở panel phải, copy endpoint path. Launch roko-mcp-server --connect <path>. Descriptor/token private trong runtime; chỉ copy đường dẫn, không copy nội dung. Root/owner ở desktop, không chạy sidecar --root để điều khiển cửa sổ này. Cấu hình native headless đang có không tự thay đổi. Endpoint đổi khi khởi động lại desktop; reconnect khi host còn sống dùng resume credential trong sidecar.

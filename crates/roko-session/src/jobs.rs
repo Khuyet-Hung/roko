@@ -18,6 +18,7 @@ mod tests;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum JobOutput {
+    Transfer(crate::TransferResult),
     Flipped {
         version: Version,
         layer: u64,
@@ -60,9 +61,17 @@ pub(crate) struct JobRecord {
     worker: JoinHandle<()>,
     receiver: Receiver<Result<Output>>,
     received: bool,
+    event_slots: u64,
 }
 
 impl Session {
+    pub(crate) fn job_event_slots(&self, job: JobRef) -> Result<u64> {
+        self.check_job_session(job)?;
+        self.jobs
+            .get(&job.id)
+            .map(|record| record.event_slots)
+            .ok_or(Error::UnknownJob)
+    }
     pub fn job_status(&self, job: JobRef) -> Result<JobStatus> {
         self.check_job_session(job)?;
         Ok(self
@@ -206,6 +215,7 @@ impl Session {
         let (sender, receiver) = mpsc::channel();
         let cancel = Arc::new(AtomicBool::new(false));
         let started = Arc::new(AtomicBool::new(false));
+        let event_slots = task.event_slots();
         let worker_cancel = cancel.clone();
         let worker_started = started.clone();
         let worker = thread::Builder::new()
@@ -233,6 +243,7 @@ impl Session {
                 worker,
                 receiver,
                 received: false,
+                event_slots,
             },
         );
         self.next_job = id;
@@ -263,6 +274,7 @@ impl Session {
 
     fn finish_output(&mut self, output: Output) -> Result<JobOutput> {
         match output {
+            Output::Transfer(output) => self.finish_transfer(output),
             Output::Flipped {
                 target,
                 layer,

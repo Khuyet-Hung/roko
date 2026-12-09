@@ -13,6 +13,22 @@ pub struct Request {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Action {
+    Copy {
+        target: Version,
+        layer: u64,
+        region: crate::Rect,
+        cut: bool,
+    },
+    Paste {
+        target: Version,
+        layer: u64,
+        x: u32,
+        y: u32,
+        clipboard: u64,
+    },
+    ClearClipboard {
+        clipboard: u64,
+    },
     Flip {
         target: Version,
         layer: u64,
@@ -69,6 +85,7 @@ pub enum Action {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Reply {
+    ClipboardCleared(u64),
     Document(DocumentInfo),
     Edited(Version),
     Job(JobRef),
@@ -113,6 +130,8 @@ impl Request {
             | Action::Preview { target }
             | Action::Fill { target, .. }
             | Action::Flip { target, .. }
+            | Action::Copy { target, .. }
+            | Action::Paste { target, .. }
             | Action::Save { target, .. }
             | Action::Export { target, .. } => Some(target),
             _ => None,

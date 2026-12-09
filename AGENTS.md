@@ -31,6 +31,7 @@
 - Do not add arbitrary shell/code execution as a default editing tool.
 
 ## Working method
+- For native GUI automation and desktop UI verification, prefer the `cua-driver` skill and its CLI or MCP tools. Read the `cua-driver` skill before operating the GUI. If it is unavailable, blocked, or cannot perform the required interaction, explain the limitation and ask the user for permission to switch to `computer-use`; do not ask the user to perform the GUI steps manually as the fallback. After approval, use the `computer-use` skill to complete the task autonomously. Do not switch tools silently or request approval again when the user has already authorized the switch for the current workflow. Request manual assistance only when the user chooses it or the step requires human participation, such as authentication or a system permission prompt.
 - Do not write comments in handwritten code, including Rust doc comments, inline/block comments and PowerShell comments. Put explanations and API contracts in Markdown documentation. Compiler attributes and generated files such as Cargo.lock are not comments written by the agent.
 - Use explicit names and small modules to keep code understandable without comments. Do not compress code to evade file-size checks.
 - Before implementing a feature, identify its owning module, public contract, failure behavior and milestone acceptance criteria in the relevant docs.
@@ -48,6 +49,13 @@
 - Never treat a mock MCP response as proof of a live client connection.
 - Keep reviewable changes scoped to the current milestone.
 - Do not introduce delegated agents merely because role names appear in project documentation.
+
+## Context efficiency
+- Use Serena for Rust symbol discovery, symbol bodies, references and symbol-scoped edits. At session start, activate this repository if needed, read Serena's initial instructions and check onboarding. Prefer get_symbols_overview, find_symbol and find_referencing_symbols over reading whole Rust files. Use scoped rg for text/configuration or when Serena is unavailable, and report any Serena blocker. Keep memories concise and verify them against current source and Markdown contracts. Serena does not replace the required project checks or Roko's document-editing MCP.
+- Search with scoped `rg -n` or `rg -l`, then read the relevant ranges; avoid dumping entire directories or repeatedly reading unchanged documents already available in this conversation.
+- Prefer `./scripts/check-summary.ps1` for the full baseline with bounded console output and complete local logs. Inspect those logs when a failure needs more context.
+- If installed, use `.local/tools/rtk/rtk.exe` for supported read-only Git summaries and focused Cargo checks; use raw output for exact diffs or missing diagnostics. Never filter MCP stdio through RTK.
+- Load only relevant skills and decision records after the required contracts. See `docs/context-efficiency.md` for local tooling, MCP batching and handoffs; mandatory verification remains unchanged.
 
 ## Verification
 - The baseline includes `roko-check`: Rust comments, package locations, dependency boundaries and source-size limits. PowerShell scripts are checked with the native parser in `scripts/check.ps1`.

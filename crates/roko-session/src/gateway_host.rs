@@ -15,6 +15,7 @@ pub const MAX_GATEWAY_QUEUE_BYTES: usize = 32 * 1024 * 1024;
 
 #[derive(Debug)]
 pub enum GatewayOperation {
+    Clipboard,
     SessionId,
     Register,
     NextRequestId(ClientId),
@@ -30,6 +31,7 @@ pub enum GatewayOperation {
 
 #[derive(Debug)]
 pub enum GatewayResponse {
+    Clipboard(Option<crate::ClipboardInfo>),
     SessionId(SessionId),
     Registered {
         session: SessionId,
@@ -217,6 +219,7 @@ fn outcome_unknown() -> GatewayError {
 
 fn dispatch(gateway: &mut Gateway, operation: GatewayOperation) -> GatewayResult<GatewayResponse> {
     Ok(match operation {
+        GatewayOperation::Clipboard => GatewayResponse::Clipboard(gateway.clipboard_info()),
         GatewayOperation::SessionId => GatewayResponse::SessionId(gateway.session_id()),
         GatewayOperation::Register => GatewayResponse::Registered {
             session: gateway.session_id(),

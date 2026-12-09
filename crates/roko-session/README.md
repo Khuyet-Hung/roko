@@ -14,11 +14,11 @@ Trạng thái: active từ M2a; có gateway multi-client và owner thread M3a. S
 | poll_job / poll_jobs | Nhận kết quả worker và commit file/document mở mới trên owner |
 | job_is_settled | Trạng thái terminal, worker kết thúc và kết quả đã được nhận/dọn |
 
-Create trả Reply::Document. Edit/Undo/Redo trả Reply::Edited. Open/Preview/Save/Export/Fill/Flip trả Reply::Job. Close/Cancel/Forget trả receipt tương ứng. Các request mutation mang Version cần đúng namespace, generation và revision. Adapter dùng Command/Rect được re-export từ session.
+Create trả Reply::Document. Edit/Undo/Redo trả Reply::Edited. Open/Preview/Save/Export/Fill/Flip/Copy/Paste trả Reply::Job. Close/Cancel/Forget/ClearClipboard trả receipt tương ứng. Các request mutation mang Version cần đúng namespace, generation và revision. Adapter dùng Command/Rect được re-export từ session.
 
 Fill pin Version/layer/seed/RGBA8, tính vùng nối trên tools worker. Poll kiểm tra Version lần nữa và commit qua validated command API thành một undo group. JobOutput::Filled trả version/layer/changed_pixels. Cùng màu là no-op; lỗi stale không tự retry; cancel trước poll ngăn commit. Xem [0015](../../docs/decisions/0015-exact-flood-fill.md).
 
-Caller phải poll để nhận kết quả và publish; việc worker chạy xong tự nó không ghi file đích hoặc commit Fill/Flip. JobStatus có Queued/Running/Succeeded/Failed/Cancelled. Succeeded mang Opened, Preview, Saved, Exported, Filled hoặc Flipped. Preview chứa RGBA8 và PNG encode trên worker ở tỉ lệ 1x, kích thước và Version; bytes dùng Arc, không có mảng pixel JSON. Artifact có path tuyệt đối và Version của snapshot đã xuất.
+Caller phải poll để nhận kết quả và publish; việc worker chạy xong tự nó không ghi file đích hoặc commit Fill/Flip. JobStatus có Queued/Running/Succeeded/Failed/Cancelled. Succeeded mang Opened, Preview, Saved, Exported, Filled, Flipped hoặc Transfer. Preview chứa RGBA8 và PNG encode trên worker ở tỉ lệ 1x, kích thước và Version; bytes dùng Arc, không có mảng pixel JSON. Artifact có path tuyệt đối và Version của snapshot đã xuất.
 
 Cancel thành công cấm publish, nhưng CPU/IO có thể chạy nốt tới điểm kiểm tra tiếp theo. Poll tới settled hoặc Forget sau khi worker kết thúc để dọn output. UI tương lai poll theo vòng sự kiện; CLI hiện chờ bằng vòng poll vì bản thân CLI không có input UI cần giữ phản hồi.
 
@@ -46,3 +46,5 @@ Poll/settled/metadata đi qua cùng owner. Poll explicit có thể publish file;
 M3c: event ring tối đa 256 metadata change, sequence u64, không có pixel. Replay/lỗi/query không phát event; create/edit/undo/redo/close và open poll commit phát Updated/Closed. Cursor cũ trả RESYNC_REQUIRED; Snapshot trả cursor/documents atomically. Counter cạn từ chối trước commit, không wrap. Event memory nằm ngoài hai replay cache. Feed hiện phục vụ UI local handle; mở feed qua IPC còn là phần tích hợp tiếp theo, không được quảng bá như tool MCP mới.
 
 ClientId của session chỉ là định danh nội bộ, không phải authentication hoặc resume credential. IPC M3b trong roko-bridge đã xác thực và gắn connection với client trước khi cho gửi request; không tin client_id tự khai. Clone handle/retry ở M3a không tự chứng minh reconnect TCP; bằng chứng process thật M3b được ghi ở quyết định 0006. GatewayOperation::SessionId là query identity không cấp logical client. PollState trả status/settled cùng một owner dispatch để tránh race với forget từ nguồn khác.
+
+Clipboard phiên và deferred cut được mô tả trong [0020](../../docs/decisions/0020-deferred-cut.md). Copy/cut publication không sửa document; paste cut kiểm tra Source Version và clipboard ID trước commit rồi tiêu thụ clipboard. Copy paste pin payload theo ID, giữ được sau khi source đóng; Cut yêu cầu source còn mở. clipboard_info/GatewayOperation::Clipboard trả metadata không có pixel và không cấp request ID. ClearClipboard hủy đúng ID. Clipboard không lưu project hoặc history; không còn Action::Move.

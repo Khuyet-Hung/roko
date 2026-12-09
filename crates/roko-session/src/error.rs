@@ -2,6 +2,10 @@ use thiserror::Error;
 
 #[derive(Clone, Debug, Error, PartialEq, Eq)]
 pub enum Error {
+    #[error("the Roko clipboard is empty")]
+    EmptyClipboard,
+    #[error("clipboard {requested} does not match current clipboard {current}")]
+    StaleClipboard { requested: u64, current: u64 },
     #[error("request or target belongs to another session")]
     WrongSession,
     #[error("invalid session ID")]
@@ -60,6 +64,8 @@ pub type Result<T> = std::result::Result<T, Error>;
 impl Error {
     pub fn code(&self) -> &'static str {
         match self {
+            Error::EmptyClipboard => "EMPTY_CLIPBOARD",
+            Error::StaleClipboard { .. } => "STALE_CLIPBOARD",
             Error::WrongSession | Error::InvalidSessionId => "WRONG_SESSION",
             Error::InvalidRequestId => "INVALID_REQUEST_ID",
             Error::RequestConflict(_) => "REQUEST_CONFLICT",

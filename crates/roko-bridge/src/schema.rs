@@ -48,6 +48,26 @@ pub type FileInput = Mutation<FileAction>;
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum EditAction {
+    Copy {
+        target: Target,
+        layer_id: String,
+        region: RectInput,
+    },
+    Cut {
+        target: Target,
+        layer_id: String,
+        region: RectInput,
+    },
+    Paste {
+        target: Target,
+        layer_id: String,
+        x: u32,
+        y: u32,
+        clipboard_id: String,
+    },
+    ClearClipboard {
+        clipboard_id: String,
+    },
     Flip {
         target: Target,
         layer_id: String,

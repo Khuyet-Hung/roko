@@ -4,6 +4,7 @@ use roko_session::{
 };
 use std::time::{Duration, Instant};
 mod pixel_jobs;
+mod transfer;
 
 #[derive(Clone, Copy)]
 pub(crate) enum JobKind {
@@ -16,11 +17,22 @@ pub(crate) enum JobKind {
 mod tests;
 
 pub(crate) enum TaskKind {
+    StartCopy,
+    StartPaste,
+    ClearClipboard,
+    PasteClipboard {
+        target: Version,
+        layer: u64,
+        x: u32,
+        y: u32,
+    },
     StartPixelJob,
     CancelPixelJob,
     Snapshot,
     Changes,
-    Mutation { default_layer: bool },
+    Mutation {
+        default_layer: bool,
+    },
     StartPreview,
     StartFile,
     Poll(JobRef, JobKind),
@@ -50,6 +62,14 @@ pub(crate) struct Controller {
     pub cursor: u64,
     pub refresh: bool,
     pub saved: Vec<Version>,
+    pub clipboard: Option<roko_session::ClipboardInfo>,
+    pub transfer_source: Option<roko_session::ClipboardInfo>,
+    pub destination: [u32; 2],
+    pub paste_target_chosen: bool,
+    pub copy_pending: bool,
+    pub copy_cancelled: bool,
+    pub selection_update: Option<(Version, u64, roko_session::Rect)>,
+    pub selection_clear_requested: bool,
     last_refresh: Instant,
     last_preview: Instant,
 }
@@ -74,6 +94,14 @@ impl Controller {
             cursor: 0,
             refresh: true,
             saved: Vec::new(),
+            clipboard: None,
+            transfer_source: None,
+            destination: [0, 0],
+            paste_target_chosen: false,
+            copy_pending: false,
+            copy_cancelled: false,
+            selection_update: None,
+            selection_clear_requested: false,
             last_refresh: Instant::now() - Duration::from_secs(1),
             last_preview: Instant::now() - Duration::from_secs(1),
         }
@@ -94,7 +122,12 @@ impl Controller {
             || self.pending.iter().any(|task| {
                 matches!(
                     task.kind,
-                    TaskKind::Mutation { .. } | TaskKind::StartFile | TaskKind::StartPixelJob
+                    TaskKind::Mutation { .. }
+                        | TaskKind::StartFile
+                        | TaskKind::StartPixelJob
+                        | TaskKind::StartCopy
+                        | TaskKind::StartPaste
+                        | TaskKind::PasteClipboard { .. }
                 )
             })
     }

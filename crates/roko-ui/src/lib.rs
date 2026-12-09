@@ -5,6 +5,7 @@ mod observation;
 mod panels;
 mod requests;
 mod tool;
+mod transfer_panel;
 mod viewport;
 pub use editor::Editor;
 pub use observation::FrameObservation;

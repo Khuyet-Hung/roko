@@ -12,6 +12,7 @@ try {
     & $cargoPath run --locked --offline -p roko-check
     if ($LASTEXITCODE -ne 0) { throw 'Repository architecture or code policy check failed.' }
     & (Join-Path $PSScriptRoot 'check-scripts.ps1')
+    & (Join-Path $PSScriptRoot 'test-check-summary.ps1')
     & (Join-Path $PSScriptRoot 'test-presentation-summary.ps1')
     & $cargoPath fmt --all -- --check
     if ($LASTEXITCODE -ne 0) { throw 'Format check failed.' }

@@ -95,7 +95,7 @@ impl HeadlessServer {
     }
 
     #[tool(
-        description = "Create a raster document, atomic batch, exact layer fill, rectangle flip, undo, redo or close. Fill supports an optional region rectangle; seed must be inside it. Flip requires a region and horizontal/vertical axis. Fill/flip return jobs: poll roko_job to commit, cancel before poll to prevent commit. Use nonzero increasing request_id and attached client_id; retry exact envelopes. Pixel writes use solid/base64 RGBA8. Mutations need current revision."
+        description = "Create, batch, fill, flip, copy/cut, paste, clear_clipboard, undo/redo or close. Copy/cut only stage a snapshot; cut does not erase until successful paste. Paste requires clipboard_id and x/y; it replaces RGBA and cut clears source atomically with paste. Cut validates source revision and consumes clipboard after success; copy can repeat. Clear_clipboard cancels the current ID. Jobs require polling to commit; cancel before poll to discard. Clipboard metadata is in roko_session. Use increasing request_id and attached client_id; retry exact envelopes. Mutations require current revision."
     )]
     async fn roko_edit(
         &self,

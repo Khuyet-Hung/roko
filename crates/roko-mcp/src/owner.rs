@@ -24,6 +24,7 @@ impl Owner {
 
     pub(crate) fn session(&self) -> Response {
         Response::json(json!({"ok":true,"session_id":self.session.id().to_string(),
+            "clipboard":output::clipboard(self.session.clipboard_info()),
             "next_request_id":self.session.next_request_id().map(|id|id.to_string()),
             "mode":"headless","pixel_format":"rgba8_srgb_straight_alpha",
             "limits":{"max_dimension":1024,"max_layers":16,"max_commands":128,

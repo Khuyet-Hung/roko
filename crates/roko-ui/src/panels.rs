@@ -45,6 +45,7 @@ impl Editor {
                 self.canvas.deselect();
             }
         }
+        self.transfer_panel(ui);
         if self.controller.pixel_job.is_some() && ui.button("Cancel operation").clicked() {
             self.controller.cancel_pixel_job();
         }

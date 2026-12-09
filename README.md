@@ -26,6 +26,8 @@ cargo run --locked -p roko-cli -- demo
 cargo run --locked -p roko-cli -- export .local/demo/potion.roko .local/demo/reexport.png
 ```
 
+Để chạy cùng baseline với output ngắn và log đầy đủ trong `.local/checks/`, dùng `./scripts/check-summary.ps1`. Script giữ exit code của baseline; khi thất bại in phần cuối của hai luồng log. Xem [workflow tiết kiệm context](docs/context-efficiency.md).
+
 Nếu terminal cũ chưa nhận Cargo, dùng `& "$env:USERPROFILE\.cargo\bin\cargo.exe"` thay cho `cargo` hoặc mở lại terminal. Script check đã có fallback này.
 
 Demo sinh project `.roko` hai layer, PNG trong suốt 32×32 và preview 8x trên nền ô vuông trong `.local/demo/`. Mẫu được tạo bằng command core, lưu rồi mở lại trước khi xuất. Đây là fixture kiểm chứng kỹ thuật, không phải ảnh do AI sinh.

@@ -10,6 +10,7 @@ use std::{
 mod measurements;
 
 pub(crate) enum Task {
+    Transfer(crate::transfer_worker::TransferTask),
     Flip {
         document: Document,
         target: Version,
@@ -40,6 +41,7 @@ pub(crate) enum Task {
 }
 
 pub(crate) enum Output {
+    Transfer(crate::transfer_worker::TransferOutput),
     Flipped {
         target: Version,
         layer: u64,
@@ -62,11 +64,18 @@ pub(crate) enum Output {
 }
 
 impl Task {
+    pub(crate) fn event_slots(&self) -> u64 {
+        match self {
+            Self::Transfer(task) => task.event_slots(),
+            _ => 1,
+        }
+    }
     pub(crate) fn run(self, cancel: &AtomicBool) -> Result<Output> {
         if cancel.load(Ordering::Acquire) {
             return Err(Error::Cancelled);
         }
         let output = match self {
+            Self::Transfer(task) => Output::Transfer(task.run()?),
             Self::Flip {
                 document,
                 target,

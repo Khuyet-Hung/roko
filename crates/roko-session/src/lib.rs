@@ -13,7 +13,11 @@ mod limits;
 mod model;
 mod owner;
 mod request;
+mod transfer;
+mod transfer_model;
+mod transfer_worker;
 mod worker;
+pub use transfer_model::{ClipboardInfo, TransferOperation, TransferResult};
 
 pub use changes::{Change, ChangeEntry, ChangePage, MAX_CHANGES};
 pub use error::{Error, Result};

@@ -1,3 +1,4 @@
+mod clipboard;
 mod paint;
 mod selection;
 use crate::tool::PixelTool;
@@ -151,6 +152,13 @@ impl Canvas {
                         && let Some((x, y)) = self.view.pixel(pos, canvas, dimensions, dpi)
                         && let Some(layer) = controller.layer
                     {
+                        if controller.transfer_source.is_some() {
+                            controller.destination = [x, y];
+                            controller.paste_target_chosen = true;
+                            controller.message = format!("Paste target: {x}, {y}");
+                            self.blocked = true;
+                            continue;
+                        }
                         if tool == PixelTool::Rectangle {
                             self.start_selection(info.version.clone(), layer, (x, y));
                             continue;
@@ -240,7 +248,11 @@ impl Canvas {
             self.selecting = false;
         }
         let pixel_size = self.view.zoom as f32 / dpi;
-        self.paint_selection(&painter, canvas, pixel_size, dpi);
+        if controller.transfer_source.is_some() {
+            self.paint_clipboard(&painter, controller, canvas, pixel_size, dpi);
+        } else {
+            self.paint_selection(&painter, canvas, pixel_size, dpi);
+        }
         if let Some(gesture) = &self.gesture {
             let color = gesture.stroke.color();
             for (x, y) in gesture.stroke.pixels() {

@@ -14,3 +14,5 @@ For a new mutation, define its target IDs, pixel/region convention, validation, 
 Use pixel fixtures with independent expected results: canvas edges, clipping, alpha, empty selections or invalid references as relevant. Check multi-command atomic failure and recovery when changing batches/history. Test save/load against actual content, not only successful parsing.
 
 Run the narrow relevant tests, then the repository baseline when executable. Record unavailable checks explicitly. Update architecture contracts only when actual behavior or a deliberate design decision changes.
+
+Use `scripts/check-summary.ps1` for bounded baseline output with complete logs. For a failure, inspect the referenced logs around the first relevant diagnostic before rerunning checks. Keep exact pixel assertions and failed-batch tests intact when reducing output.

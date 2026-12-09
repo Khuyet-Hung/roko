@@ -1,5 +1,6 @@
 use crate::BridgeError as Fault;
 
+pub use crate::transfer_output::clipboard;
 use roko_session::{DocumentInfo, DocumentRef, JobOutput, JobRef, JobStatus, Reply, Version};
 use serde_json::{Value, json};
 use std::sync::Arc;
@@ -38,6 +39,7 @@ pub fn job_ref(job: JobRef) -> Value {
 pub fn reply(reply: Reply) -> Response {
     Response::json(match reply {
         Reply::Document(document) => json!({"ok":true,"document":info(&document)}),
+        Reply::ClipboardCleared(id) => json!({"ok":true,"clipboard_cleared":id.to_string()}),
         Reply::Edited(target) => json!({"ok":true,"version":version(&target)}),
         Reply::Job(job) => json!({"ok":true,"job":job_ref(job)}),
         Reply::Closed(reference) => json!({"ok":true,"closed":document_ref(&reference)}),
@@ -63,6 +65,7 @@ pub fn job(job: JobRef, status: JobStatus, settled: bool) -> Response {
                     json!({"kind":"filled","version":version(&target),"layer_id":layer.to_string(),"changed_pixels":changed_pixels})
                 }
                 JobOutput::Opened(document) => json!({"kind":"opened","document":info(&document)}),
+                JobOutput::Transfer(result) => crate::transfer_output::result(result),
                 JobOutput::Flipped {
                     version: target,
                     layer,

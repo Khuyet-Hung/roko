@@ -5,3 +5,11 @@ cwd = 'D:/Projects/MyProjects/roko'
 enabled = true
 startup_timeout_sec = 20
 tool_timeout_sec = 30
+
+[mcp_servers.serena]
+command = 'C:/Users/phiph/.local/bin/serena.exe'
+args = ['start-mcp-server', '--context', 'codex', '--agent-interface', 'tools', '--project', 'D:/Projects/MyProjects/roko', '--open-web-dashboard', 'false']
+cwd = 'D:/Projects/MyProjects/roko'
+enabled = true
+startup_timeout_sec = 120
+tool_timeout_sec = 240

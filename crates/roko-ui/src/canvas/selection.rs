@@ -22,6 +22,32 @@ impl Region {
 }
 
 impl Canvas {
+    pub fn apply_selection_update(&mut self, controller: &mut Controller) {
+        if std::mem::take(&mut controller.selection_clear_requested) {
+            self.deselect();
+            controller.selection_update = None;
+            return;
+        }
+        let Some((target, layer, region)) = controller.selection_update.clone() else {
+            return;
+        };
+        let Some(current) = controller.version() else {
+            controller.selection_update = None;
+            return;
+        };
+        if current.document != target.document || controller.layer != Some(layer) {
+            controller.selection_update = None;
+            return;
+        }
+        if current.revision < target.revision {
+            return;
+        }
+        self.start_selection(current, layer, (region.x, region.y));
+        self.selection.as_mut().expect("selection initialized").end =
+            (region.x + region.width - 1, region.y + region.height - 1);
+        self.selecting = false;
+        controller.selection_update = None;
+    }
     pub fn deselect(&mut self) {
         self.selection = None;
         self.selecting = false;

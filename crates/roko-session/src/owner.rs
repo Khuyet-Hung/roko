@@ -18,6 +18,8 @@ pub struct Session {
     pub(crate) next_job: u64,
     pub(crate) jobs: BTreeMap<u64, JobRecord>,
     cache: Cache,
+    pub(crate) clipboard: Option<crate::transfer::Clipboard>,
+    pub(crate) next_clipboard: u64,
 }
 
 impl Default for Session {
@@ -35,6 +37,8 @@ impl Session {
             next_job: 0,
             jobs: BTreeMap::new(),
             cache: Cache::default(),
+            clipboard: None,
+            next_clipboard: 0,
         }
     }
 
@@ -86,6 +90,27 @@ impl Session {
                 Ok(Reply::Document(self.adopt(document)?))
             }
             Action::Open { path } => self.launch_open(path).map(Reply::Job),
+            Action::Copy {
+                target,
+                layer,
+                region,
+                cut,
+            } => self
+                .launch_copy(target, *layer, *region, *cut)
+                .map(Reply::Job),
+            Action::Paste {
+                target,
+                layer,
+                x,
+                y,
+                clipboard,
+            } => self
+                .launch_paste(target, *layer, *x, *y, *clipboard)
+                .map(Reply::Job),
+            Action::ClearClipboard { clipboard } => {
+                self.clear_clipboard(*clipboard)?;
+                Ok(Reply::ClipboardCleared(*clipboard))
+            }
             Action::Flip {
                 target,
                 layer,

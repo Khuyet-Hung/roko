@@ -58,6 +58,7 @@ impl Editor {
 
     pub fn show(&mut self, ui: &mut Ui) {
         self.controller.tick();
+        self.canvas.apply_selection_update(&mut self.controller);
         self.shortcuts(ui);
         egui::Panel::top("toolbar").show(ui, |ui| {
             ui.add_enabled_ui(!self.controller.fatal, |ui| self.toolbar(ui));
@@ -83,7 +84,9 @@ impl Editor {
         egui::Panel::right("inspector")
             .default_size(240.0)
             .min_size(200.0)
-            .show(ui, |ui| self.inspector(ui));
+            .show(ui, |ui| {
+                egui::ScrollArea::vertical().show(ui, |ui| self.inspector(ui));
+            });
         egui::CentralPanel::default()
             .frame(egui::Frame::NONE)
             .show(ui, |ui| {
@@ -111,6 +114,7 @@ impl Editor {
             return;
         }
         let ctx = ui.ctx();
+        self.transfer_shortcuts(ctx);
         if ctx.input_mut(|input| input.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::Z)) {
             self.canvas.cancel();
             self.controller.history(true);
@@ -149,6 +153,7 @@ impl Editor {
         if ctx.input(|input| input.key_pressed(Key::Escape)) {
             self.canvas.cancel();
             self.canvas.deselect();
+            self.controller.cancel_clipboard_mode();
         }
         let pan = ctx.input(|input| {
             egui::vec2(

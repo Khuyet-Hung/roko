@@ -101,7 +101,11 @@ impl Document {
         self.revision.checked_add(1).ok_or(Error::RevisionExhausted)
     }
 
-    pub fn apply(&mut self, expected_revision: u64, commands: Vec<Command>) -> Result<u64> {
+    fn check_batch(
+        &self,
+        expected_revision: u64,
+        commands: &[Command],
+    ) -> Result<(u64, u64, usize)> {
         let revision = self.next_revision(expected_revision)?;
         if commands.is_empty() {
             return Err(Error::EmptyBatch);
@@ -114,7 +118,7 @@ impl Document {
         let mut payload_bytes = 0usize;
         let mut history_bytes = 0usize;
         let layer_bytes = canvas_byte_len(self.width, self.height)?;
-        for command in &commands {
+        for command in commands {
             match command {
                 Command::CreateLayer { id, name } => {
                     validate_name(name, 256)?;
@@ -148,6 +152,16 @@ impl Document {
             }
         }
 
+        Ok((revision, last_id, history_bytes))
+    }
+
+    pub fn validate_batch(&self, expected_revision: u64, commands: &[Command]) -> Result<()> {
+        self.check_batch(expected_revision, commands).map(|_| ())
+    }
+
+    pub fn apply(&mut self, expected_revision: u64, commands: Vec<Command>) -> Result<u64> {
+        let (revision, last_id, history_bytes) = self.check_batch(expected_revision, &commands)?;
+        let layer_bytes = canvas_byte_len(self.width, self.height)?;
         let mut deltas = Vec::with_capacity(commands.len());
         for command in commands {
             match command {

@@ -197,6 +197,10 @@ impl Gateway {
         self.session.documents()
     }
 
+    pub fn clipboard_info(&self) -> Option<crate::ClipboardInfo> {
+        self.session.clipboard_info()
+    }
+
     pub fn describe(&self, target: &crate::DocumentRef) -> crate::Result<crate::DocumentInfo> {
         self.session.describe(target)
     }
@@ -204,7 +208,8 @@ impl Gateway {
     pub fn poll_job(&mut self, job: crate::JobRef) -> crate::Result<crate::JobStatus> {
         let before = self.session.job_status(job)?;
         if !before.is_terminal() {
-            self.changes.ensure_capacity()?;
+            self.changes
+                .ensure_capacity_for(self.session.job_event_slots(job)?)?;
         }
         let status = self.session.poll_job(job)?;
         if !before.is_terminal() {
@@ -222,13 +227,37 @@ impl Gateway {
                         version,
                         changed_pixels,
                         ..
-                    },
+                    }
+                    | crate::JobOutput::Transfer(crate::TransferResult {
+                        version,
+                        changed_pixels,
+                        ..
+                    }),
                 ) if *changed_pixels > 0 => self.changes.push(crate::Change::Updated(
                     self.session
                         .describe(&version.document)
                         .expect("committed pixel edit document exists"),
                 )),
                 _ => {}
+            }
+            if let crate::JobStatus::Succeeded(crate::JobOutput::Transfer(crate::TransferResult {
+                version,
+                operation:
+                    crate::TransferOperation::Pasted {
+                        source: Some(source),
+                        source_changed_pixels,
+                        ..
+                    },
+                ..
+            })) = &status
+                && *source_changed_pixels > 0
+                && source.document != version.document
+            {
+                self.changes.push(crate::Change::Updated(
+                    self.session
+                        .describe(&source.document)
+                        .expect("committed cut source exists"),
+                ));
             }
         }
         Ok(status)

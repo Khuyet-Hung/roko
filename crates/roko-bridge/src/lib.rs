@@ -9,6 +9,7 @@ pub mod protocol;
 pub mod schema;
 mod security;
 mod service;
+mod transfer_output;
 
 pub use client::BridgeClient;
 pub use error::BridgeError;

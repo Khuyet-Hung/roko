@@ -33,8 +33,12 @@ impl Changes {
     }
 
     pub(crate) fn ensure_capacity(&self) -> crate::Result<()> {
+        self.ensure_capacity_for(1)
+    }
+
+    pub(crate) fn ensure_capacity_for(&self, count: u64) -> crate::Result<()> {
         self.sequence
-            .checked_add(1)
+            .checked_add(count)
             .map(|_| ())
             .ok_or(crate::Error::CounterExhausted)
     }

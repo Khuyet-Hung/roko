@@ -100,6 +100,14 @@ impl Controller {
         let response = match result {
             Ok(response) => response,
             Err(error) => {
+                if matches!(kind, TaskKind::StartCopy) {
+                    self.copy_pending = false;
+                }
+                if matches!(kind, TaskKind::ClearClipboard)
+                    && matches!(error.code, "EMPTY_CLIPBOARD" | "STALE_CLIPBOARD")
+                {
+                    return;
+                }
                 if error.code == "RESYNC_REQUIRED"
                     || (matches!(
                         error.code,
@@ -125,6 +133,31 @@ impl Controller {
             }
         };
         match (kind, response) {
+            (TaskKind::StartCopy, GatewayResponse::Reply(Reply::Job(job))) => {
+                self.copy_started(job)
+            }
+            (TaskKind::StartPaste, GatewayResponse::Reply(Reply::Job(job))) => {
+                self.pixel_job = Some(job);
+                if self.copy_cancelled {
+                    self.submit(Action::Cancel { job }, TaskKind::CancelPixelJob);
+                } else {
+                    self.message = "Pasting region".into();
+                }
+            }
+            (TaskKind::ClearClipboard, GatewayResponse::Reply(Reply::ClipboardCleared(_))) => {
+                if self.transfer_source.is_none() {
+                    self.message = "Copy/cut cancelled".into();
+                }
+            }
+            (
+                TaskKind::PasteClipboard {
+                    target,
+                    layer,
+                    x,
+                    y,
+                },
+                GatewayResponse::Clipboard(clipboard),
+            ) => self.paste_clipboard(target, layer, x, y, clipboard),
             (TaskKind::CancelPixelJob, GatewayResponse::Reply(Reply::Cancelled(_))) => {
                 self.message = "Operation cancelled".into();
             }
@@ -190,6 +223,9 @@ impl Controller {
             }
             (TaskKind::Poll(job, job_kind), GatewayResponse::JobState { status, settled }) => {
                 if settled {
+                    if matches!(job_kind, JobKind::Pixel) {
+                        self.copy_pending = false;
+                    }
                     match job_kind {
                         JobKind::Preview => self.preview_job = None,
                         JobKind::File => self.file_job = None,
@@ -212,6 +248,9 @@ impl Controller {
                             if Some(&preview.version) == self.current().map(|info| &info.version) {
                                 self.preview = Some(preview);
                             }
+                        }
+                        JobStatus::Succeeded(JobOutput::Transfer(result)) => {
+                            self.finish_transfer(result)
                         }
                         JobStatus::Succeeded(JobOutput::Opened(info)) => {
                             self.saved

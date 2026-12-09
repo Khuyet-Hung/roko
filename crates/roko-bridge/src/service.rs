@@ -30,6 +30,11 @@ impl Service {
             Operation::Snapshot(input) => self.snapshot(&input.session_id),
             Operation::Changes(input) => self.changes(&input.session_id, &input.cursor),
             Operation::Session(_) => {
+                let GatewayResponse::Clipboard(clipboard) =
+                    call(&self.owner, GatewayOperation::Clipboard)?
+                else {
+                    return Err(internal());
+                };
                 let GatewayResponse::NextRequestId(next) =
                     call(&self.owner, GatewayOperation::NextRequestId(self.client))?
                 else {
@@ -37,7 +42,7 @@ impl Service {
                 };
                 Ok(Response::json(
                     json!({"ok":true,"mode":"attached","protocol_version":1,
-                    "session_id":self.session.to_string(),"client_id":self.client.to_string(),"next_request_id":next.to_string(),
+                    "session_id":self.session.to_string(),"client_id":self.client.to_string(),"next_request_id":next.to_string(),"clipboard":output::clipboard(clipboard),
                     "capabilities":{"snapshot":true,"changes":true},"pixel_format":"rgba8_srgb_straight_alpha","limits":{"max_dimension":1024,"max_layers":16,"max_commands":128,
                         "max_pixel_bytes":crate::MAX_PIXEL_BYTES,"max_batch_pixel_bytes":crate::MAX_BATCH_PIXEL_BYTES,"max_input_line_bytes":crate::MAX_INPUT_LINE_BYTES},
                     "instructions":"Use this client_id for mutations. Serialize request IDs per client. Retry exact envelopes. Poll jobs to commit."}),

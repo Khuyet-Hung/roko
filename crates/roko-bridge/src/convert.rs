@@ -20,6 +20,42 @@ pub fn number(value: &str) -> Result<u64, Fault> {
 pub fn edit(input: EditAction, session: SessionId) -> Result<roko_session::Action, Fault> {
     use roko_session::Action;
     Ok(match input {
+        EditAction::Copy {
+            target: input,
+            layer_id,
+            region,
+        } => Action::Copy {
+            target: target(input, session)?,
+            layer: number(&layer_id)?,
+            region: rect(region),
+            cut: false,
+        },
+        EditAction::Cut {
+            target: input,
+            layer_id,
+            region,
+        } => Action::Copy {
+            target: target(input, session)?,
+            layer: number(&layer_id)?,
+            region: rect(region),
+            cut: true,
+        },
+        EditAction::Paste {
+            target: input,
+            layer_id,
+            x,
+            y,
+            clipboard_id,
+        } => Action::Paste {
+            target: target(input, session)?,
+            layer: number(&layer_id)?,
+            x,
+            y,
+            clipboard: number(&clipboard_id)?,
+        },
+        EditAction::ClearClipboard { clipboard_id } => Action::ClearClipboard {
+            clipboard: number(&clipboard_id)?,
+        },
         EditAction::Flip {
             target: input,
             layer_id,
@@ -85,6 +121,15 @@ pub fn edit(input: EditAction, session: SessionId) -> Result<roko_session::Actio
             target: target(input, session)?,
         },
     })
+}
+
+fn rect(input: RectInput) -> Rect {
+    Rect {
+        x: input.x,
+        y: input.y,
+        width: input.width,
+        height: input.height,
+    }
 }
 
 pub fn target(input: Target, session: SessionId) -> Result<Version, Fault> {
