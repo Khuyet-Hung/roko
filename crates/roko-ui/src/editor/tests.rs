@@ -1,6 +1,7 @@
 use super::*;
 use egui::{Event, ImeEvent};
 use roko_session::{Action, GatewayHost, GatewayOperation, GatewayResponse};
+mod resize;
 mod rotate;
 mod transfer;
 

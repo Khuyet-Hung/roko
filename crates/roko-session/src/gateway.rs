@@ -233,6 +233,11 @@ impl Gateway {
                         changed_pixels,
                         ..
                     }
+                    | crate::JobOutput::Resized {
+                        version,
+                        changed_pixels,
+                        ..
+                    }
                     | crate::JobOutput::Transfer(crate::TransferResult {
                         version,
                         changed_pixels,

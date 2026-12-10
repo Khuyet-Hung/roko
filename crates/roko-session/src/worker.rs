@@ -10,6 +10,14 @@ use std::{
 mod measurements;
 
 pub(crate) enum Task {
+    Resize {
+        document: Document,
+        target: Version,
+        layer: u64,
+        region: Rect,
+        destination: Rect,
+        preview: bool,
+    },
     Rotate {
         document: Document,
         target: Version,
@@ -48,6 +56,13 @@ pub(crate) enum Task {
 }
 
 pub(crate) enum Output {
+    ResizePreview(crate::ResizePreview),
+    Resized {
+        target: Version,
+        layer: u64,
+        region: Rect,
+        plan: roko_tools::ResizePlan,
+    },
     Rotated {
         target: Version,
         layer: u64,
@@ -80,6 +95,7 @@ pub(crate) enum Output {
 impl Task {
     pub(crate) fn event_slots(&self) -> u64 {
         match self {
+            Self::Resize { preview: true, .. } => 0,
             Self::Transfer(task) => task.event_slots(),
             _ => 1,
         }
@@ -89,6 +105,14 @@ impl Task {
             return Err(Error::Cancelled);
         }
         let output = match self {
+            Self::Resize {
+                document,
+                target,
+                layer,
+                region,
+                destination,
+                preview,
+            } => crate::resize::run_resize(document, target, layer, region, destination, preview)?,
             Self::Rotate {
                 document,
                 target,

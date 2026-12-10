@@ -14,6 +14,7 @@ mod limits;
 mod model;
 mod owner;
 mod request;
+mod resize;
 mod rotate;
 mod transfer;
 mod transfer_model;
@@ -32,7 +33,7 @@ pub use gateway_host::{
 pub use identity::{DocumentRef, JobRef, SessionId, Version};
 pub use jobs::{JobOutput, JobStatus};
 pub use limits::*;
-pub use model::{Artifact, DocumentInfo, LayerInfo, Preview};
+pub use model::{Artifact, DocumentInfo, LayerInfo, Preview, ResizePreview};
 pub use owner::Session;
 pub use request::{Action, Reply, Request};
 pub use roko_core::Error as CoreError;

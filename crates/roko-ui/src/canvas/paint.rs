@@ -34,7 +34,38 @@ impl Canvas {
             ),
             Color32::WHITE,
         );
-        if let Some(preview) = controller.current_preview() {
+        let speculative = controller.display_resize_preview();
+        if let Some((key, preview)) = speculative {
+            if self
+                .resize_texture
+                .as_ref()
+                .is_none_or(|(shown, _)| shown != key)
+            {
+                self.resize_texture = Some((
+                    key.clone(),
+                    ui.ctx().load_texture(
+                        "resize-preview",
+                        ColorImage::from_rgba_unmultiplied(
+                            [preview.width as usize, preview.height as usize],
+                            &preview.rgba,
+                        ),
+                        TextureOptions::NEAREST,
+                    ),
+                ));
+            }
+            if let Some((_, texture)) = &self.resize_texture {
+                painter.image(
+                    texture.id(),
+                    canvas,
+                    Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
+                    Color32::WHITE,
+                );
+            }
+        }
+        if let Some(preview) = controller
+            .current_preview()
+            .filter(|_| speculative.is_none())
+        {
             if self
                 .texture
                 .as_ref()
@@ -59,7 +90,7 @@ impl Canvas {
                 );
                 self.painted = true;
             }
-        } else {
+        } else if speculative.is_none() {
             painter.text(
                 canvas.center(),
                 egui::Align2::CENTER_CENTER,

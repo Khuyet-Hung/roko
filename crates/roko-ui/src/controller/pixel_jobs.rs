@@ -40,6 +40,24 @@ impl Controller {
         }
     }
 
+    pub fn resize(&mut self, region: roko_session::Rect, width: u32, height: u32) {
+        if self.mutation_pending() {
+            return;
+        }
+        if let (Some(target), Some(layer)) = (self.version(), self.layer) {
+            self.submit(
+                Action::Resize {
+                    target,
+                    layer,
+                    region,
+                    width,
+                    height,
+                },
+                TaskKind::StartPixelJob,
+            );
+        }
+    }
+
     pub(crate) fn finish_pixel_edit(
         &mut self,
         version: roko_session::Version,

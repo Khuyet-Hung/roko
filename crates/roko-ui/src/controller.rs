@@ -4,6 +4,7 @@ use roko_session::{
 };
 use std::time::{Duration, Instant};
 mod pixel_jobs;
+pub(crate) mod resize_preview;
 mod transfer;
 
 #[derive(Clone, Copy)]
@@ -17,6 +18,7 @@ pub(crate) enum JobKind {
 mod tests;
 
 pub(crate) enum TaskKind {
+    ResizePreview(resize_preview::ResizePreviewTask),
     StartCopy,
     StartPaste,
     ClearClipboard,
@@ -45,6 +47,7 @@ pub(crate) struct Task {
 }
 
 pub(crate) struct Controller {
+    pub resize_preview: resize_preview::ResizePreviewState,
     pub handle: GatewayHandle,
     pub session: SessionId,
     pub client: ClientId,
@@ -77,6 +80,7 @@ pub(crate) struct Controller {
 impl Controller {
     pub fn new(handle: GatewayHandle, session: SessionId, client: ClientId) -> Self {
         Self {
+            resize_preview: resize_preview::ResizePreviewState::default(),
             handle,
             session,
             client,
@@ -164,6 +168,7 @@ impl Controller {
         if self.fatal {
             return;
         }
+        self.tick_resize_preview();
         let querying = self
             .pending
             .iter()

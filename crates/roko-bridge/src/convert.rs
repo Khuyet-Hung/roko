@@ -20,6 +20,41 @@ pub fn number(value: &str) -> Result<u64, Fault> {
 pub fn edit(input: EditAction, session: SessionId) -> Result<roko_session::Action, Fault> {
     use roko_session::Action;
     Ok(match input {
+        EditAction::ResizeTo {
+            target: input,
+            layer_id,
+            region,
+            destination,
+        } => Action::ResizeTo {
+            target: target(input, session)?,
+            layer: number(&layer_id)?,
+            region: rect(region),
+            destination: rect(destination),
+        },
+        EditAction::PreviewResize {
+            target: input,
+            layer_id,
+            region,
+            destination,
+        } => Action::PreviewResize {
+            target: target(input, session)?,
+            layer: number(&layer_id)?,
+            region: rect(region),
+            destination: rect(destination),
+        },
+        EditAction::Resize {
+            target: input,
+            layer_id,
+            region,
+            width,
+            height,
+        } => Action::Resize {
+            target: target(input, session)?,
+            layer: number(&layer_id)?,
+            region: rect(region),
+            width,
+            height,
+        },
         EditAction::Rotate {
             target: input,
             layer_id,

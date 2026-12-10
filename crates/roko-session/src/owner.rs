@@ -111,6 +111,31 @@ impl Session {
                 self.clear_clipboard(*clipboard)?;
                 Ok(Reply::ClipboardCleared(*clipboard))
             }
+            Action::ResizeTo {
+                target,
+                layer,
+                region,
+                destination,
+            } => self
+                .launch_resize_to(target, *layer, *region, *destination, false)
+                .map(Reply::Job),
+            Action::PreviewResize {
+                target,
+                layer,
+                region,
+                destination,
+            } => self
+                .launch_resize_to(target, *layer, *region, *destination, true)
+                .map(Reply::Job),
+            Action::Resize {
+                target,
+                layer,
+                region,
+                width,
+                height,
+            } => self
+                .launch_resize(target, *layer, *region, *width, *height)
+                .map(Reply::Job),
             Action::Rotate {
                 target,
                 layer,

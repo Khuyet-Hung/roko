@@ -13,6 +13,25 @@ pub struct Request {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Action {
+    ResizeTo {
+        target: Version,
+        layer: u64,
+        region: crate::Rect,
+        destination: crate::Rect,
+    },
+    PreviewResize {
+        target: Version,
+        layer: u64,
+        region: crate::Rect,
+        destination: crate::Rect,
+    },
+    Resize {
+        target: Version,
+        layer: u64,
+        region: crate::Rect,
+        width: u32,
+        height: u32,
+    },
     Rotate {
         target: Version,
         layer: u64,
@@ -137,6 +156,9 @@ impl Request {
             | Action::Fill { target, .. }
             | Action::Flip { target, .. }
             | Action::Rotate { target, .. }
+            | Action::Resize { target, .. }
+            | Action::ResizeTo { target, .. }
+            | Action::PreviewResize { target, .. }
             | Action::Copy { target, .. }
             | Action::Paste { target, .. }
             | Action::Save { target, .. }

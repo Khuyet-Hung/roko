@@ -15,7 +15,7 @@ roko/
     roko-io/              project format và codec/export
     roko-session/         document owner, clipboard phiên, jobs, revision/request lifecycle
     roko-bridge/          IPC authenticated và schema/convert/output dùng chung
-    roko-tools/           stroke, masked fill, flip và transfer rectangle tạo command
+    roko-tools/           stroke, masked fill, flip/rotate/resize và transfer rectangle tạo command
     roko-ui/              canvas/panel/input; timeline giai đoạn sau
     roko-mcp/             adapter MCP và schema
     roko-vfx/             thuật toán VFX giai đoạn sau

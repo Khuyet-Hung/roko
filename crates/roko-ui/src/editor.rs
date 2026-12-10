@@ -10,6 +10,7 @@ mod tests;
 pub struct Editor {
     pub(crate) controller: Controller,
     pub(crate) canvas: Canvas,
+    pub(crate) resize_controls: crate::resize_panel::ResizeControls,
     pub(crate) color: [u8; 4],
     pub(crate) tool: PixelTool,
     pub(crate) endpoint: PathBuf,
@@ -34,6 +35,7 @@ impl Editor {
         Self {
             controller: Controller::new(handle, session, client),
             canvas: Canvas::default(),
+            resize_controls: crate::resize_panel::ResizeControls::default(),
             color: [75, 195, 255, 255],
             tool: PixelTool::Pencil,
             endpoint,
@@ -151,8 +153,11 @@ impl Editor {
             self.tool = PixelTool::Rectangle;
         }
         if ctx.input(|input| input.key_pressed(Key::Escape)) {
+            let resizing = self.canvas.resizing();
             self.canvas.cancel();
-            self.canvas.deselect();
+            if !resizing {
+                self.canvas.deselect();
+            }
             self.controller.cancel_clipboard_mode();
         }
         let pan = ctx.input(|input| {

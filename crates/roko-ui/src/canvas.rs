@@ -1,11 +1,12 @@
 mod clipboard;
 mod paint;
+mod resize_drag;
+mod resize_geometry;
 mod selection;
+mod stroke;
 use crate::tool::PixelTool;
 use crate::{controller::Controller, viewport::Viewport};
-use egui::{
-    Color32, Event, Pos2, Rect, Sense, Stroke as Border, StrokeKind, TextureHandle, Ui, Vec2,
-};
+use egui::{Color32, Event, Rect, Sense, Stroke as Border, StrokeKind, TextureHandle, Ui, Vec2};
 use roko_session::Version;
 use roko_tools::Stroke;
 
@@ -26,6 +27,12 @@ pub(crate) struct Canvas {
     pub grid: bool,
     selection: Option<selection::Region>,
     selecting: bool,
+    resize_drag: Option<resize_drag::ResizeDrag>,
+    resize_epoch: u64,
+    resize_texture: Option<(
+        crate::controller::resize_preview::ResizeRequest,
+        TextureHandle,
+    )>,
 }
 
 impl Canvas {
@@ -42,11 +49,16 @@ impl Canvas {
             self.selecting = false;
         }
         self.gesture = None;
+        self.resize_drag = None;
         self.blocked = true;
     }
 
     pub fn drawing(&self) -> bool {
-        self.gesture.is_some()
+        self.gesture.is_some() || self.resize_drag.is_some()
+    }
+
+    pub(crate) fn resizing(&self) -> bool {
+        self.resize_drag.is_some()
     }
 
     pub fn show(
@@ -57,10 +69,16 @@ impl Canvas {
         tool: PixelTool,
     ) {
         self.painted = false;
+        if self.resize_drag.is_none() {
+            controller.want_resize_preview(None);
+            self.resize_texture = None;
+        }
         let (area, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
         let painter = ui.painter_at(area);
         painter.rect_filled(area, 0.0, Color32::from_rgb(22, 24, 29));
         let Some(info) = controller.current().cloned() else {
+            self.resize_drag = None;
+            controller.want_resize_preview(None);
             self.deselect();
             painter.text(
                 area.center(),
@@ -123,6 +141,20 @@ impl Canvas {
             self.cancel();
         }
         let canvas = self.view.canvas_rect(area, dimensions, dpi);
+        if self.resize_drag.as_ref().is_some_and(|drag| {
+            !focused
+                || !ui.is_enabled()
+                || controller.mutation_pending()
+                || tool != PixelTool::Rectangle
+                || controller.transfer_source.is_some()
+                || drag.request.target != info.version
+                || Some(drag.request.layer) != controller.layer
+        }) {
+            self.cancel();
+        }
+        if self.resize_drag.is_none() {
+            controller.want_resize_preview(None);
+        }
         self.paint(ui, &painter, controller, canvas, dpi);
         if self.gesture.as_ref().is_some_and(|gesture| {
             gesture.version != info.version || Some(gesture.stroke.layer()) != controller.layer
@@ -137,7 +169,27 @@ impl Canvas {
             && !controller.fatal
             && !controller.mutation_pending()
             && controller.current_preview().is_some();
+        if self.resize_drag.as_ref().is_some_and(|drag| {
+            !enabled
+                || tool != PixelTool::Rectangle
+                || controller.transfer_source.is_some()
+                || drag.request.target != info.version
+                || Some(drag.request.layer) != controller.layer
+        }) {
+            self.cancel();
+            controller.want_resize_preview(None);
+        }
+        let resize_space = resize_drag::ResizeSpace {
+            canvas,
+            area,
+            dimensions,
+            size: self.view.zoom as f32 / dpi,
+            dpi,
+        };
         for event in ui.input(|input| input.events.clone()) {
+            if self.resize_input(&event, ui, controller, resize_space, enabled, tool) {
+                continue;
+            }
             match event {
                 Event::PointerButton {
                     pos,
@@ -243,6 +295,16 @@ impl Canvas {
                 _ => {}
             }
         }
+        if self.resize_drag.is_some()
+            && let Some(pos) = pointer
+        {
+            self.update_resize(
+                pos,
+                ui.input(|input| input.modifiers.shift),
+                controller,
+                resize_space,
+            );
+        }
         if !ui.input(|input| input.pointer.button_down(egui::PointerButton::Primary)) {
             self.blocked = false;
             self.selecting = false;
@@ -250,35 +312,14 @@ impl Canvas {
         let pixel_size = self.view.zoom as f32 / dpi;
         if controller.transfer_source.is_some() {
             self.paint_clipboard(&painter, controller, canvas, pixel_size, dpi);
-        } else {
+        } else if self.resize_drag.is_none() {
             self.paint_selection(&painter, canvas, pixel_size, dpi);
         }
-        if let Some(gesture) = &self.gesture {
-            let color = gesture.stroke.color();
-            for (x, y) in gesture.stroke.pixels() {
-                let rect = Rect::from_min_size(
-                    canvas.min + Vec2::new(x as f32, y as f32) * pixel_size,
-                    Vec2::splat(pixel_size),
-                );
-                if !rect.intersects(area) {
-                    continue;
-                }
-                if color[3] == 0 {
-                    painter.rect_stroke(
-                        rect,
-                        0.0,
-                        Border::new(1.0 / dpi, Color32::LIGHT_BLUE),
-                        StrokeKind::Inside,
-                    );
-                } else {
-                    painter.rect_filled(
-                        rect,
-                        0.0,
-                        Color32::from_rgba_unmultiplied(color[0], color[1], color[2], color[3]),
-                    );
-                }
-            }
+        self.paint_resize_handles(ui, &painter, controller, resize_space, tool);
+        if self.resize_drag.is_none() {
+            controller.want_resize_preview(None);
         }
+        self.paint_stroke(&painter, area, canvas, dpi);
         if response.hovered()
             && let Some(pos) = pointer
             && let Some((x, y)) = self.view.pixel(pos, canvas, dimensions, dpi)
@@ -293,31 +334,6 @@ impl Canvas {
                 Border::new(1.0 / dpi, Color32::WHITE),
                 StrokeKind::Inside,
             );
-        }
-    }
-
-    fn sample(
-        &mut self,
-        pos: Pos2,
-        area: Rect,
-        canvas: Rect,
-        dimensions: [u32; 2],
-        dpi: f32,
-        controller: &mut Controller,
-    ) {
-        if let Some(gesture) = &mut self.gesture {
-            if let Some((x, y)) = self
-                .view
-                .pixel(pos, canvas, dimensions, dpi)
-                .filter(|_| area.contains(pos))
-            {
-                if let Err(error) = gesture.stroke.sample(x, y) {
-                    self.cancel();
-                    controller.message = format!("Stroke discarded: {error}");
-                }
-            } else {
-                gesture.stroke.lift();
-            }
         }
     }
 }

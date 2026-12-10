@@ -21,6 +21,7 @@ impl Editor {
             }
         });
         self.canvas.sync_selection(&self.controller);
+        self.sync_resize();
         if let Some(rect) = self.canvas.selection_rect(&self.controller) {
             ui.label(format!(
                 "Region {}, {} · {} × {}",
@@ -48,9 +49,11 @@ impl Editor {
                     self.controller
                         .rotate(rect, roko_session::RotationDirection::Counterclockwise);
                 }
+                self.resize_panel(ui, rect);
             });
             if ui.button("Deselect  Esc").clicked() {
                 self.canvas.deselect();
+                self.sync_resize();
             }
         }
         self.transfer_panel(ui);

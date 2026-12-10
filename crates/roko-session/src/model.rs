@@ -2,6 +2,14 @@ use crate::Version;
 use std::{path::PathBuf, sync::Arc};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ResizePreview {
+    pub layer: u64,
+    pub region: crate::Rect,
+    pub destination: crate::Rect,
+    pub preview: Preview,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LayerInfo {
     pub id: u64,
     pub name: String,

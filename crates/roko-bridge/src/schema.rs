@@ -48,6 +48,25 @@ pub type FileInput = Mutation<FileAction>;
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum EditAction {
+    ResizeTo {
+        target: Target,
+        layer_id: String,
+        region: RectInput,
+        destination: RectInput,
+    },
+    PreviewResize {
+        target: Target,
+        layer_id: String,
+        region: RectInput,
+        destination: RectInput,
+    },
+    Resize {
+        target: Target,
+        layer_id: String,
+        region: RectInput,
+        width: u32,
+        height: u32,
+    },
     Rotate {
         target: Target,
         layer_id: String,

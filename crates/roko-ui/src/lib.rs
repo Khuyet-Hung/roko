@@ -4,6 +4,7 @@ mod editor;
 mod observation;
 mod panels;
 mod requests;
+mod resize_panel;
 mod tool;
 mod transfer_panel;
 mod viewport;

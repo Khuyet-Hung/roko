@@ -18,6 +18,14 @@ mod tests;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum JobOutput {
+    ResizePreview(crate::ResizePreview),
+    Resized {
+        version: Version,
+        layer: u64,
+        region: crate::Rect,
+        destination: crate::Rect,
+        changed_pixels: u32,
+    },
     Rotated {
         version: Version,
         layer: u64,
@@ -282,6 +290,16 @@ impl Session {
 
     fn finish_output(&mut self, output: Output) -> Result<JobOutput> {
         match output {
+            Output::ResizePreview(preview) => {
+                self.validate(&preview.preview.version)?;
+                Ok(JobOutput::ResizePreview(preview))
+            }
+            Output::Resized {
+                target,
+                layer,
+                region,
+                plan,
+            } => self.finish_resize(target, layer, region, plan),
             Output::Rotated {
                 target,
                 layer,

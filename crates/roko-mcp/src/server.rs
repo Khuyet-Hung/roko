@@ -95,7 +95,7 @@ impl HeadlessServer {
     }
 
     #[tool(
-        description = "Create, batch, fill, flip, rotate, copy/cut, paste, clear_clipboard, undo/redo or close. Rotate takes clockwise/counterclockwise, preserves top-left, swaps width/height, clears source and replaces destination RGBA; out-of-bounds fails. Copy/cut only stage a snapshot; cut erases on successful paste. Paste requires clipboard_id and x/y. Cut validates source revision and consumes clipboard; copy can repeat. Clear_clipboard cancels the current ID. Jobs require polling to commit; cancel before poll to discard. Clipboard metadata is in roko_session. Use increasing request_id and attached client_id; retry exact envelopes. Mutations require current revision."
+        description = "Create, batch, fill, flip, rotate, resize, resize_to, preview_resize, copy/cut, paste, clear_clipboard, undo/redo or close. Rotate takes clockwise/counterclockwise, preserves top-left, swaps width/height, clears source and replaces destination RGBA; out-of-bounds fails. Resize takes width/height, preserves top-left, uses center-sampled nearest-neighbor without blending, clears source then replaces destination; zero/out-of-bounds fails. Resize_to takes a destination rectangle; preview_resize returns a speculative PNG without changing document state. Copy/cut only stage a snapshot; cut erases on successful paste. Paste requires clipboard_id and x/y. Cut validates source revision and consumes clipboard; copy can repeat. Clear_clipboard cancels the current ID. Jobs require polling to commit; cancel before poll to discard. Clipboard metadata is in roko_session. Use increasing request_id and attached client_id; retry exact envelopes. Mutations require current revision."
     )]
     async fn roko_edit(
         &self,

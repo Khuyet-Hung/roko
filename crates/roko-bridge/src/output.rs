@@ -57,6 +57,10 @@ pub fn job(job: JobRef, status: JobStatus, settled: bool) -> Response {
         JobStatus::Failed(error) => ("failed", Fault::from(error).json()),
         JobStatus::Succeeded(output) => {
             let data = match output {
+                JobOutput::ResizePreview(result) => {
+                    response.image = Some(result.preview.png);
+                    json!({"kind":"resize_preview","version":version(&result.preview.version),"layer_id":result.layer.to_string(),"region":{"x":result.region.x,"y":result.region.y,"width":result.region.width,"height":result.region.height},"destination":{"x":result.destination.x,"y":result.destination.y,"width":result.destination.width,"height":result.destination.height},"width":result.preview.width,"height":result.preview.height,"mime_type":"image/png"})
+                }
                 JobOutput::Filled {
                     version: target,
                     layer,
@@ -66,6 +70,15 @@ pub fn job(job: JobRef, status: JobStatus, settled: bool) -> Response {
                 }
                 JobOutput::Opened(document) => json!({"kind":"opened","document":info(&document)}),
                 JobOutput::Transfer(result) => crate::transfer_output::result(result),
+                JobOutput::Resized {
+                    version: target,
+                    layer,
+                    region,
+                    destination,
+                    changed_pixels,
+                } => {
+                    json!({"kind":"resized","version":version(&target),"layer_id":layer.to_string(),"region":{"x":region.x,"y":region.y,"width":region.width,"height":region.height},"destination":{"x":destination.x,"y":destination.y,"width":destination.width,"height":destination.height},"changed_pixels":changed_pixels})
+                }
                 JobOutput::Rotated {
                     version: target,
                     layer,

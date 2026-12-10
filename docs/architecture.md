@@ -60,6 +60,10 @@ Trong M2 chưa có UI, headless session có thể là document owner. Khi thêm 
 
 Rotate 90° theo [0021](decisions/0021-region-rotate.md) dùng RotationDirection/Action::Rotate và JobOutput::Rotated. Tools đọc snapshot rồi tính bounding WritePixels cho hợp nguồn/đích; giữ góc trên trái, đổi width/height, clear source rồi thay byte destination. Ngoài hợp được giữ nguyên; đích vượt canvas từ chối toàn bộ. Worker không sửa document; owner poll kiểm tra Version kể cả no-op, commit một undo group và phát Updated khi có thay đổi. UI dùng slot pixel job chung và cập nhật selection theo destination khi thành công. Không đổi clipboard, project v1, dependency hoặc giới hạn storage/history.
 
+Resize vùng chọn theo [0022](decisions/0022-region-resize.md) giữ góc trên trái/canvas và lấy mẫu nearest-neighbor theo tâm pixel bằng số nguyên. Tools đọc snapshot, clear nguồn và ghi đích trong một bounding WritePixels, giữ phần trống bounding box và mọi RGBA ngoài hợp. Action::Resize/JobOutput::Resized dùng worker/poll owner chung; owner kiểm tra Version cả no-op trước commit, một undo group/Updated khi bytes đổi. UI nhập width/height với draft theo document/layer/rectangle, cập nhật selection theo đích khi thành công. Không đổi format, clipboard, dependency hoặc limits.
+
+Resize handles theo [0023](decisions/0023-resize-handles.md) mở rộng tools/session bằng destination rectangle và preview resize chỉ đọc. Preview worker dùng snapshot dựng document ảo, cùng validated plan/compositor CPU, trả ResizePreview với source Version và destination; owner poll kiểm tra source còn đúng, không phát Updated hoặc sửa history. UI giữ epoch gesture, coalesce candidate/throttle và một job preview, texture dự đoán riêng với committed preview. Thả chuột gọi ResizeTo với source Version đã pin. UI không lấy pixel từ texture để commit. Không đổi project format, package/dependency hoặc các budget hiện có.
+
 ## Hướng AI
 
 Mặc định ứng dụng đóng vai MCP server cho AI client bên ngoài. Chưa cần tích hợp LLM hoặc thanh toán API trong ứng dụng.

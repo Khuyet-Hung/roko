@@ -97,6 +97,10 @@ impl Controller {
     }
 
     pub fn complete(&mut self, kind: TaskKind, result: GatewayResult<GatewayResponse>) {
+        if let TaskKind::ResizePreview(task) = kind {
+            self.complete_resize_preview(task, result);
+            return;
+        }
         let response = match result {
             Ok(response) => response,
             Err(error) => {
@@ -238,6 +242,16 @@ impl Controller {
                             ..
                         }) => {
                             self.finish_pixel_edit(version, changed_pixels, "Fill");
+                        }
+                        JobStatus::Succeeded(JobOutput::Resized {
+                            version,
+                            layer,
+                            destination,
+                            changed_pixels,
+                            ..
+                        }) => {
+                            self.selection_update = Some((version.clone(), layer, destination));
+                            self.finish_pixel_edit(version, changed_pixels, "Resize");
                         }
                         JobStatus::Succeeded(JobOutput::Rotated {
                             version,

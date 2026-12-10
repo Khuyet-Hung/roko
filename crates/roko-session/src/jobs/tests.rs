@@ -1,6 +1,7 @@
 use super::*;
 mod deferred_cut;
 mod fill;
+mod resize;
 mod rotate;
 mod transfer;
 use crate::{Action, Reply, Request};
