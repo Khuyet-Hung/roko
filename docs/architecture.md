@@ -58,6 +58,8 @@ Trong M2 chưa có UI, headless session có thể là document owner. Khi thêm 
 - Preview phải gắn document ID/revision và thông số crop/scale để client biết mình đang nhìn dữ liệu nào.
 - Capability và tool schema phản ánh phần đã triển khai. Không quảng bá rig/VFX chưa tồn tại.
 
+Rotate 90° theo [0021](decisions/0021-region-rotate.md) dùng RotationDirection/Action::Rotate và JobOutput::Rotated. Tools đọc snapshot rồi tính bounding WritePixels cho hợp nguồn/đích; giữ góc trên trái, đổi width/height, clear source rồi thay byte destination. Ngoài hợp được giữ nguyên; đích vượt canvas từ chối toàn bộ. Worker không sửa document; owner poll kiểm tra Version kể cả no-op, commit một undo group và phát Updated khi có thay đổi. UI dùng slot pixel job chung và cập nhật selection theo destination khi thành công. Không đổi clipboard, project v1, dependency hoặc giới hạn storage/history.
+
 ## Hướng AI
 
 Mặc định ứng dụng đóng vai MCP server cho AI client bên ngoài. Chưa cần tích hợp LLM hoặc thanh toán API trong ứng dụng.

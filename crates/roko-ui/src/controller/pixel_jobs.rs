@@ -19,6 +19,27 @@ impl Controller {
         }
     }
 
+    pub fn rotate(
+        &mut self,
+        region: roko_session::Rect,
+        direction: roko_session::RotationDirection,
+    ) {
+        if self.mutation_pending() {
+            return;
+        }
+        if let (Some(target), Some(layer)) = (self.version(), self.layer) {
+            self.submit(
+                Action::Rotate {
+                    target,
+                    layer,
+                    region,
+                    direction,
+                },
+                TaskKind::StartPixelJob,
+            );
+        }
+    }
+
     pub(crate) fn finish_pixel_edit(
         &mut self,
         version: roko_session::Version,

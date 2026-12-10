@@ -1,6 +1,7 @@
 use super::*;
 use egui::{Event, ImeEvent};
 use roko_session::{Action, GatewayHost, GatewayOperation, GatewayResponse};
+mod rotate;
 mod transfer;
 
 fn editor(root: &std::path::Path) -> (GatewayHost, Editor) {

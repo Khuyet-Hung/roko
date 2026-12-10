@@ -1,0 +1,19 @@
+# 0021 — Xoay vùng chọn 90 độ
+
+Ngày 2026-12-09. M4 bổ sung xoay clockwise/counterclockwise trên rectangle của một layer. Giữ góc trên trái, đổi width/height. Đọc snapshot nguồn trước, xóa nguồn về RGBA [0,0,0,0], sau đó ghi đích đã xoay bằng thay byte, không blend. Đích thắng ở phần overlap; giữ mọi byte ngoài hợp nguồn/đích, gồm phần trống trong bounding rectangle. Giữ RGB ẩn alpha 0. Không đổi canvas, format v1, clipboard, dependency hoặc giới hạn hiện có.
+
+roko-tools sở hữu RotationDirection và rotate_region, trả RotatePlan với destination, command tùy chọn và changed_pixels tính trên hợp nguồn/đích. Source/destination phải không rỗng và nằm trọn canvas; INVALID_RECT/MISSING_LAYER không sửa gì. Bounding payload tối đa 4 MiB. Session Action::Rotate pin Version/layer/region/direction, worker chỉ tính plan, poll owner kiểm tra Version kể cả no-op rồi commit một WritePixels qua validated command API. Có thay đổi tạo một revision/undo group/Updated; no-op giữ history/redo/cursor. Cancel trước owner commit ngăn sửa; stale không tự retry. Replay/expired/budget theo hợp đồng session.
+
+Bridge/MCP roko_edit thêm op=rotate, target, layer_id decimal, region={x,y,width,height}, direction=clockwise|counterclockwise. Sáu tool giữ nguyên. Poll output kind=rotated, version/layer_id/region/destination/direction/changed_pixels. UI có Rotate right 90° và Rotate left 90° khi có vùng; dùng slot pixel job/cancel chung. Thành công cập nhật selection theo destination, kể cả no-op; lỗi/cancel giữ geometry. Undo/redo chỉ phục hồi document, không ghi lịch sử selection overlay.
+
+Nghiệm thu: oracle độc lập cho hai hướng, rectangle không vuông/overlap và phần trống bounding box, alpha/RGB ẩn, layer khác, biên/overflow, 1×1/đối xứng/no-op, một undo/redo, save/load, stale/cancel/replay/event; MCP process stdio headless/attached và desktop thật với preview/export đúng pixel. Rotate không bao gồm resize hoặc góc tùy ý. Trạng thái nghiệm thu ghi sau kiểm tra thực tế.
+
+## Kết quả kiểm chứng
+
+Doctor đạt. Baseline `.local/checks/2fae691cb9cb4608bb3e8d137661f39f/` exit 0: 180 test pass, 0 fail, một benchmark opt-in ignored, policy 147 Rust file, parser PowerShell, fmt và Clippy đạt. Mười test mới gồm tools 4, session integration 2 và worker/owner 1, UI 1, MCP 2. Không đổi dependency, format hoặc giới hạn file/batch/history.
+
+Oracle tools dùng bảng chỉ số đích viết tường minh cho cả hai hướng trên rectangle 3×2 tại (1,0) trong canvas 4×3. Kiểm tra nguồn/destination chồng nhau, phần trống bounding box, hidden RGB/alpha, layer khác, inverse/four turns trên square, 1×1/blank no-op, invalid source/destination/overflow và payload 4 MiB. Session kiểm tra snapshot/replay trước poll, one-step undo/redo/no-op giữ redo, save/open giữ raw RGBA, stale cả plan no-op và cancel sau worker hoàn tất nhưng trước owner poll. UI test dùng owner thật kiểm tra preview, dirty state, destination selection, no-op, failed rotation giữ geometry và undo/redo.
+
+MCP rmcp 3.12.1 process stdio thật headless/attached đạt schema sáu tool, hai hướng, preview/export PNG, save/open raw RGBA, retry/conflict, stale trước start/poll, cancel, invalid rect/layer/direction/destination. Attached xác nhận một Updated, replay không thêm event, no-op không đổi cursor. Artifact/transcript `.local/rotate-evidence/{headless,attached}/`. Sandbox thêm ACE khiến endpoint từ chối ACL đúng thiết kế; chạy lại ngoài sandbox được cấp quyền đạt, không nới DACL.
+
+Native desktop build `.local/rotate-evidence/desktop/roko-rotate.exe` mở fixture 32×32 revision 4, DX12 và display 125%. Cua-driver mở file và chọn Rectangle qua accessibility thành công; drag canvas background và foreground đều không tạo selection. Đã yêu cầu quyền chuyển computer-use theo AGENTS.md; chưa tuyên bố GUI Rotate đạt. Fixture generator `.local/rotate-fixture.py` chỉ là verification, không nằm trong sản phẩm.

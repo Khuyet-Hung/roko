@@ -66,6 +66,16 @@ pub fn job(job: JobRef, status: JobStatus, settled: bool) -> Response {
                 }
                 JobOutput::Opened(document) => json!({"kind":"opened","document":info(&document)}),
                 JobOutput::Transfer(result) => crate::transfer_output::result(result),
+                JobOutput::Rotated {
+                    version: target,
+                    layer,
+                    region,
+                    destination,
+                    direction,
+                    changed_pixels,
+                } => {
+                    json!({"kind":"rotated","version":version(&target),"layer_id":layer.to_string(),"region":{"x":region.x,"y":region.y,"width":region.width,"height":region.height},"destination":{"x":destination.x,"y":destination.y,"width":destination.width,"height":destination.height},"direction":match direction{roko_session::RotationDirection::Clockwise=>"clockwise",roko_session::RotationDirection::Counterclockwise=>"counterclockwise"},"changed_pixels":changed_pixels})
+                }
                 JobOutput::Flipped {
                     version: target,
                     layer,

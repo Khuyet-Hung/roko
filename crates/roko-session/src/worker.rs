@@ -10,6 +10,13 @@ use std::{
 mod measurements;
 
 pub(crate) enum Task {
+    Rotate {
+        document: Document,
+        target: Version,
+        layer: u64,
+        region: Rect,
+        direction: crate::RotationDirection,
+    },
     Transfer(crate::transfer_worker::TransferTask),
     Flip {
         document: Document,
@@ -41,6 +48,13 @@ pub(crate) enum Task {
 }
 
 pub(crate) enum Output {
+    Rotated {
+        target: Version,
+        layer: u64,
+        region: Rect,
+        direction: crate::RotationDirection,
+        plan: roko_tools::RotatePlan,
+    },
     Transfer(crate::transfer_worker::TransferOutput),
     Flipped {
         target: Version,
@@ -75,6 +89,19 @@ impl Task {
             return Err(Error::Cancelled);
         }
         let output = match self {
+            Self::Rotate {
+                document,
+                target,
+                layer,
+                region,
+                direction,
+            } => Output::Rotated {
+                plan: roko_tools::rotate_region(&document, layer, region, direction)?,
+                target,
+                layer,
+                region,
+                direction,
+            },
             Self::Transfer(task) => Output::Transfer(task.run()?),
             Self::Flip {
                 document,

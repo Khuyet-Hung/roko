@@ -48,6 +48,12 @@ pub type FileInput = Mutation<FileAction>;
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum EditAction {
+    Rotate {
+        target: Target,
+        layer_id: String,
+        region: RectInput,
+        direction: RotationDirectionInput,
+    },
     Copy {
         target: Target,
         layer_id: String,
@@ -169,6 +175,13 @@ pub struct RectInput {
 pub enum FlipAxisInput {
     Horizontal,
     Vertical,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum RotationDirectionInput {
+    Clockwise,
+    Counterclockwise,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]

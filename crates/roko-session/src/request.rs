@@ -13,6 +13,12 @@ pub struct Request {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Action {
+    Rotate {
+        target: Version,
+        layer: u64,
+        region: crate::Rect,
+        direction: crate::RotationDirection,
+    },
     Copy {
         target: Version,
         layer: u64,
@@ -130,6 +136,7 @@ impl Request {
             | Action::Preview { target }
             | Action::Fill { target, .. }
             | Action::Flip { target, .. }
+            | Action::Rotate { target, .. }
             | Action::Copy { target, .. }
             | Action::Paste { target, .. }
             | Action::Save { target, .. }

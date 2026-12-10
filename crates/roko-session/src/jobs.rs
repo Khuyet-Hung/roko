@@ -18,6 +18,14 @@ mod tests;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum JobOutput {
+    Rotated {
+        version: Version,
+        layer: u64,
+        region: crate::Rect,
+        destination: crate::Rect,
+        direction: crate::RotationDirection,
+        changed_pixels: u32,
+    },
     Transfer(crate::TransferResult),
     Flipped {
         version: Version,
@@ -274,6 +282,13 @@ impl Session {
 
     fn finish_output(&mut self, output: Output) -> Result<JobOutput> {
         match output {
+            Output::Rotated {
+                target,
+                layer,
+                region,
+                direction,
+                plan,
+            } => self.finish_rotate(target, layer, region, direction, plan),
             Output::Transfer(output) => self.finish_transfer(output),
             Output::Flipped {
                 target,

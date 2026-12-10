@@ -111,6 +111,14 @@ impl Session {
                 self.clear_clipboard(*clipboard)?;
                 Ok(Reply::ClipboardCleared(*clipboard))
             }
+            Action::Rotate {
+                target,
+                layer,
+                region,
+                direction,
+            } => self
+                .launch_rotate(target, *layer, *region, *direction)
+                .map(Reply::Job),
             Action::Flip {
                 target,
                 layer,

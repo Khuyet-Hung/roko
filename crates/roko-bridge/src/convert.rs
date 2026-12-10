@@ -20,6 +20,22 @@ pub fn number(value: &str) -> Result<u64, Fault> {
 pub fn edit(input: EditAction, session: SessionId) -> Result<roko_session::Action, Fault> {
     use roko_session::Action;
     Ok(match input {
+        EditAction::Rotate {
+            target: input,
+            layer_id,
+            region,
+            direction,
+        } => Action::Rotate {
+            target: target(input, session)?,
+            layer: number(&layer_id)?,
+            region: rect(region),
+            direction: match direction {
+                RotationDirectionInput::Clockwise => roko_session::RotationDirection::Clockwise,
+                RotationDirectionInput::Counterclockwise => {
+                    roko_session::RotationDirection::Counterclockwise
+                }
+            },
+        },
         EditAction::Copy {
             target: input,
             layer_id,

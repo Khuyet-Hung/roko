@@ -40,6 +40,14 @@ impl Editor {
                 if ui.button("Flip vertical").clicked() {
                     self.controller.flip(rect, roko_session::FlipAxis::Vertical);
                 }
+                if ui.button("Rotate right 90°").clicked() {
+                    self.controller
+                        .rotate(rect, roko_session::RotationDirection::Clockwise);
+                }
+                if ui.button("Rotate left 90°").clicked() {
+                    self.controller
+                        .rotate(rect, roko_session::RotationDirection::Counterclockwise);
+                }
             });
             if ui.button("Deselect  Esc").clicked() {
                 self.canvas.deselect();
