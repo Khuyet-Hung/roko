@@ -1,10 +1,12 @@
 use crate::{
-    Action, DocumentInfo, DocumentRef, Error, LayerInfo, MAX_DOCUMENTS, Reply, Request, Result,
-    SessionId, Version,
+    Action, DocumentInfo, DocumentRef, Error, MAX_DOCUMENTS, Reply, Request, Result, SessionId,
+    Version,
 };
 use crate::{cache::Cache, jobs::JobRecord};
 use roko_core::Document;
 use std::{collections::BTreeMap, sync::atomic::Ordering};
+mod metadata;
+use metadata::document_info;
 
 pub(crate) struct OpenDocument {
     pub(crate) generation: u64,
@@ -80,7 +82,9 @@ impl Session {
     }
 
     fn perform(&mut self, action: &Action) -> Result<Reply> {
+        let (action, frame) = action.frame_scope()?;
         match action {
+            Action::OnFrame { .. } => Err(Error::InvalidFrameScope),
             Action::Create {
                 document_id,
                 width,
@@ -90,13 +94,20 @@ impl Session {
                 Ok(Reply::Document(self.adopt(document)?))
             }
             Action::Open { path } => self.launch_open(path).map(Reply::Job),
+            Action::ExportSpritesheet {
+                target,
+                path,
+                columns,
+            } => self
+                .launch_spritesheet(target, path, *columns)
+                .map(Reply::Job),
             Action::Copy {
                 target,
                 layer,
                 region,
                 cut,
             } => self
-                .launch_copy(target, *layer, *region, *cut)
+                .launch_copy(target, *layer, *region, *cut, frame)
                 .map(Reply::Job),
             Action::Paste {
                 target,
@@ -105,7 +116,7 @@ impl Session {
                 y,
                 clipboard,
             } => self
-                .launch_paste(target, *layer, *x, *y, *clipboard)
+                .launch_paste(target, *layer, *x, *y, *clipboard, frame)
                 .map(Reply::Job),
             Action::ClearClipboard { clipboard } => {
                 self.clear_clipboard(*clipboard)?;
@@ -117,7 +128,7 @@ impl Session {
                 region,
                 destination,
             } => self
-                .launch_resize_to(target, *layer, *region, *destination, false)
+                .launch_resize_to(target, *layer, *region, *destination, false, frame)
                 .map(Reply::Job),
             Action::PreviewResize {
                 target,
@@ -125,7 +136,7 @@ impl Session {
                 region,
                 destination,
             } => self
-                .launch_resize_to(target, *layer, *region, *destination, true)
+                .launch_resize_to(target, *layer, *region, *destination, true, frame)
                 .map(Reply::Job),
             Action::Resize {
                 target,
@@ -134,7 +145,7 @@ impl Session {
                 width,
                 height,
             } => self
-                .launch_resize(target, *layer, *region, *width, *height)
+                .launch_resize(target, *layer, *region, *width, *height, frame)
                 .map(Reply::Job),
             Action::Rotate {
                 target,
@@ -142,7 +153,7 @@ impl Session {
                 region,
                 direction,
             } => self
-                .launch_rotate(target, *layer, *region, *direction)
+                .launch_rotate(target, *layer, *region, *direction, frame)
                 .map(Reply::Job),
             Action::Flip {
                 target,
@@ -150,11 +161,18 @@ impl Session {
                 region,
                 axis,
             } => self
-                .launch_flip(target, *layer, *region, *axis)
+                .launch_flip(target, *layer, *region, *axis, frame)
                 .map(Reply::Job),
-            Action::Edit { target, commands } => self
-                .apply_commands(target, commands.clone())
-                .map(Reply::Edited),
+            Action::Edit { target, commands } => {
+                if let Some(frame) = frame {
+                    self.validate(target)?
+                        .document
+                        .frame(frame)
+                        .ok_or(roko_core::Error::MissingFrame(frame))?;
+                }
+                self.apply_commands(target, crate::frame_scope::frame_commands(commands, frame))
+                    .map(Reply::Edited)
+            }
             Action::Fill {
                 target,
                 layer,
@@ -163,7 +181,7 @@ impl Session {
                 rgba,
                 region,
             } => self
-                .launch_fill(target, *layer, *x, *y, *rgba, *region)
+                .launch_fill(target, *layer, (*x, *y), *rgba, *region, frame)
                 .map(Reply::Job),
             Action::Undo { target } | Action::Redo { target } => {
                 self.validate(target)?;
@@ -191,9 +209,13 @@ impl Session {
                 self.documents.remove(&target.document.document_id);
                 Ok(Reply::Closed(target.document.clone()))
             }
-            Action::Preview { target } => self.launch_preview(target).map(Reply::Job),
-            Action::Save { target, path } => self.launch_file(target, path, false).map(Reply::Job),
-            Action::Export { target, path } => self.launch_file(target, path, true).map(Reply::Job),
+            Action::Preview { target } => self.launch_preview(target, frame).map(Reply::Job),
+            Action::Save { target, path } => {
+                self.launch_file(target, path, false, None).map(Reply::Job)
+            }
+            Action::Export { target, path } => {
+                self.launch_file(target, path, true, frame).map(Reply::Job)
+            }
             Action::Cancel { job } => {
                 self.cancel_job(*job)?;
                 Ok(Reply::Cancelled(*job))
@@ -249,16 +271,8 @@ impl Session {
         Ok(entry)
     }
 
-    pub(crate) fn snapshot(&self, target: &Version) -> Result<Document> {
-        let doc = &self.validate(target)?.document;
-        Ok(Document::from_parts(
-            doc.id().to_owned(),
-            doc.width(),
-            doc.height(),
-            doc.revision(),
-            doc.last_layer_id(),
-            doc.layers().to_vec(),
-        )?)
+    pub(crate) fn snapshot(&self, target: &Version, frame: Option<u64>) -> Result<Document> {
+        Ok(self.validate(target)?.document.snapshot_for_frame(frame)?)
     }
 
     pub(crate) fn ensure_document_capacity(&self) -> Result<()> {
@@ -298,32 +312,5 @@ impl Drop for Session {
         for job in self.jobs.values() {
             job.cancel.store(true, Ordering::Release);
         }
-    }
-}
-
-fn document_info(session: SessionId, entry: &OpenDocument) -> DocumentInfo {
-    let doc = &entry.document;
-    DocumentInfo {
-        version: Version {
-            document: DocumentRef {
-                session,
-                document_id: doc.id().to_owned(),
-                generation: entry.generation,
-            },
-            revision: doc.revision(),
-        },
-        width: doc.width(),
-        height: doc.height(),
-        last_layer_id: doc.last_layer_id(),
-        layers: doc
-            .layers()
-            .iter()
-            .map(|layer| LayerInfo {
-                id: layer.id(),
-                name: layer.name().to_owned(),
-            })
-            .collect(),
-        can_undo: doc.can_undo(),
-        can_redo: doc.can_redo(),
     }
 }

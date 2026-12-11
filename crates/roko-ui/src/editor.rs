@@ -11,11 +11,15 @@ pub struct Editor {
     pub(crate) controller: Controller,
     pub(crate) canvas: Canvas,
     pub(crate) resize_controls: crate::resize_panel::ResizeControls,
+    pub(crate) palette_selection: Option<(roko_session::DocumentRef, Vec<[u8; 4]>, usize)>,
+    pub(crate) timeline: crate::timeline::TimelineState,
+    pub(crate) tags: crate::tag_panel::TagControls,
     pub(crate) color: [u8; 4],
     pub(crate) tool: PixelTool,
     pub(crate) endpoint: PathBuf,
     pub(crate) root: PathBuf,
     pub(crate) file_path: String,
+    pub(crate) sheet_columns: u32,
     pub(crate) layer_name: String,
     pub(crate) new_open: bool,
     pub(crate) new_name: String,
@@ -36,11 +40,15 @@ impl Editor {
             controller: Controller::new(handle, session, client),
             canvas: Canvas::default(),
             resize_controls: crate::resize_panel::ResizeControls::default(),
+            palette_selection: None,
+            timeline: crate::timeline::TimelineState::default(),
+            tags: crate::tag_panel::TagControls::default(),
             color: [75, 195, 255, 255],
             tool: PixelTool::Pencil,
             endpoint,
             root,
             file_path: "project.roko".into(),
+            sheet_columns: 0,
             layer_name: "Layer".into(),
             new_open: false,
             new_name: "Untitled".into(),
@@ -60,6 +68,10 @@ impl Editor {
 
     pub fn show(&mut self, ui: &mut Ui) {
         self.controller.tick();
+        if !ui.ctx().input(|input| input.focused) {
+            self.controller.playback.pause();
+        }
+        self.sync_frame_context();
         self.canvas.apply_selection_update(&mut self.controller);
         self.shortcuts(ui);
         egui::Panel::top("toolbar").show(ui, |ui| {
@@ -89,6 +101,7 @@ impl Editor {
             .show(ui, |ui| {
                 egui::ScrollArea::vertical().show(ui, |ui| self.inspector(ui));
             });
+        egui::Panel::bottom("timeline").show(ui, |ui| self.timeline_panel(ui));
         egui::CentralPanel::default()
             .frame(egui::Frame::NONE)
             .show(ui, |ui| {
@@ -98,13 +111,18 @@ impl Editor {
                 });
             });
         self.dialogs(ui.ctx());
-        ui.ctx().request_repaint_after(Duration::from_millis(
-            if self.controller.pending.is_empty() && !self.canvas.drawing() {
-                100
-            } else {
-                16
-            },
-        ));
+        ui.ctx()
+            .request_repaint_after(
+                self.controller
+                    .playback_repaint()
+                    .min(Duration::from_millis(
+                        if self.controller.pending.is_empty() && !self.canvas.drawing() {
+                            100
+                        } else {
+                            16
+                        },
+                    )),
+            );
     }
 
     fn shortcuts(&mut self, ui: &Ui) {
@@ -228,6 +246,27 @@ impl Editor {
                     }
                 },
             );
+            ui.label("Columns (0=Auto)");
+            ui.add(
+                egui::DragValue::new(&mut self.sheet_columns).range(0..=roko_session::MAX_FRAMES),
+            );
+            if ui
+                .add_enabled(
+                    self.controller.current().is_some()
+                        && !self.controller.mutation_pending()
+                        && self.controller.file_job.is_none(),
+                    egui::Button::new("Export sheet"),
+                )
+                .on_hover_text(
+                    "Export all frames and tags into a new .spritesheet folder beside this path",
+                )
+                .clicked()
+            {
+                self.canvas.cancel();
+                let path = PathBuf::from(&self.file_path).with_extension("spritesheet");
+                self.controller
+                    .export_spritesheet(path.to_string_lossy().into_owned(), self.sheet_columns);
+            }
             ui.separator();
             let can_undo = self.controller.current().is_some_and(|info| info.can_undo)
                 && !self.controller.mutation_pending();

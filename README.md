@@ -2,7 +2,7 @@
 
 Công cụ desktop viết bằng Rust để tạo asset game 2D, ưu tiên khả năng người dùng và AI cùng chỉnh sửa project qua MCP.
 
-**Trạng thái:** có document core, session owner, CLI và MCP stdio headless. Mở/lưu/preview/xuất dùng job nền; sửa/undo/redo có revision và chống gọi trùng. MCP đã có test client SDK chạy process thật và cấu hình Codex ở phạm vi dự án; gọi tool trực tiếp trong native Codex chưa kiểm chứng. Animation và editor desktop chưa triển khai.
+**Trạng thái:** đã có desktop pixel/animation, session owner, CLI và MCP headless/attached dùng cùng validated command API. Chức năng M4 và nghiệm thu local Windows đã đạt: palette, selection/transform, frame/cel/timing, playback, onion skin, tag và spritesheet PNG + metadata. Baseline mới nhất 257 test đạt, 0 lỗi, 1 benchmark ignored. Hosted CI còn chờ repository đích; chưa đóng milestone đầy đủ. Xem [nghiệm thu M4](docs/m4-acceptance.md) và [chạy desktop](apps/roko-desktop/README.md). Native Codex headless do người dùng xác nhận; native attached và IME/tablet/performance acceptance vẫn được theo dõi riêng tại M3d.
 
 - [Kế hoạch giai đoạn đầu](docs/phase-0.md)
 - [Môi trường và thư viện](docs/environment.md)

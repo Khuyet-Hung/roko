@@ -2,6 +2,12 @@ use thiserror::Error;
 
 #[derive(Clone, Debug, Error, PartialEq, Eq)]
 pub enum Error {
+    #[error("invalid spritesheet: {0}")]
+    InvalidSpritesheet(String),
+    #[error("spritesheet destination already exists; choose a new path")]
+    DestinationExists,
+    #[error("frame scope supports one layer around edit, preview, export or pixel actions")]
+    InvalidFrameScope,
     #[error("the Roko clipboard is empty")]
     EmptyClipboard,
     #[error("clipboard {requested} does not match current clipboard {current}")]
@@ -54,6 +60,9 @@ impl From<roko_io::Error> for Error {
     fn from(error: roko_io::Error) -> Self {
         match error {
             roko_io::Error::Core(error) => Self::Core(error),
+            roko_io::Error::Spritesheet(message) => Self::InvalidSpritesheet(message.into()),
+            roko_io::Error::DestinationExists => Self::DestinationExists,
+            roko_io::Error::Cancelled => Self::Cancelled,
             other => Self::Io(other.to_string()),
         }
     }
@@ -64,6 +73,18 @@ pub type Result<T> = std::result::Result<T, Error>;
 impl Error {
     pub fn code(&self) -> &'static str {
         match self {
+            Self::InvalidSpritesheet(_) => "INVALID_SPRITESHEET",
+            Self::DestinationExists => "DESTINATION_EXISTS",
+            Error::Core(roko_core::Error::MissingTag(_)) => "MISSING_TAG",
+            Error::Core(roko_core::Error::InvalidTagId(_)) => "INVALID_TAG_ID",
+            Error::Core(roko_core::Error::DuplicateTagName) => "DUPLICATE_TAG_NAME",
+            Error::Core(roko_core::Error::InvalidTagRange) => "INVALID_TAG_RANGE",
+            Error::Core(roko_core::Error::TagFrameInUse(_)) => "TAG_FRAME_IN_USE",
+            Error::InvalidFrameScope => "INVALID_FRAME_SCOPE",
+            Error::Core(roko_core::Error::MissingFrame(_)) => "MISSING_FRAME",
+            Error::Core(roko_core::Error::InvalidFrameId(_)) => "INVALID_FRAME_ID",
+            Error::Core(roko_core::Error::InvalidFrameDuration) => "INVALID_FRAME_DURATION",
+            Error::Core(roko_core::Error::LastFrame) => "LAST_FRAME",
             Error::EmptyClipboard => "EMPTY_CLIPBOARD",
             Error::StaleClipboard { .. } => "STALE_CLIPBOARD",
             Error::WrongSession | Error::InvalidSessionId => "WRONG_SESSION",

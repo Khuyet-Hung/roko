@@ -42,6 +42,7 @@ impl Canvas {
                 || self.resize_drag.as_ref().is_some_and(|drag| {
                     controller.version().as_ref() != Some(&drag.request.target)
                         || controller.layer != Some(drag.request.layer)
+                        || controller.frame_id() != Some(drag.request.frame)
                 }))
         {
             self.cancel();
@@ -90,6 +91,7 @@ impl Canvas {
                 self.resize_epoch = epoch;
                 self.resize_drag = Some(ResizeDrag {
                     request: ResizeRequest {
+                        frame: controller.frame_id().expect("active frame"),
                         epoch,
                         target,
                         layer,
@@ -122,6 +124,7 @@ impl Canvas {
                 if enabled
                     && controller.version().as_ref() == Some(&drag.request.target)
                     && controller.layer == Some(drag.request.layer)
+                    && controller.frame_id() == Some(drag.request.frame)
                     && drag.request.region != drag.request.destination
                 {
                     controller.resize_to(drag.request);

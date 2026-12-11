@@ -29,6 +29,7 @@ pub(crate) enum TransferTask {
 
 pub(crate) enum TransferOutput {
     Copied {
+        frame: u64,
         target: Version,
         layer: u64,
         region: Rect,
@@ -70,6 +71,7 @@ impl TransferTask {
             } => {
                 let block = roko_tools::copy_region(&document, layer, region)?;
                 TransferOutput::Copied {
+                    frame: document.frame_id(),
                     target,
                     layer,
                     region,
@@ -94,7 +96,9 @@ impl TransferTask {
                     height: block.height,
                 };
                 let (commands, changed_pixels, source_plan) = if let Some(source) = &cut {
-                    if source.info.source.document == target.document {
+                    if source.info.source.document == target.document
+                        && source.info.frame == document.frame_id()
+                    {
                         let (commands, count) = roko_tools::cut_paste_region(
                             &document,
                             source.info.layer,
@@ -111,11 +115,24 @@ impl TransferTask {
                             source.info.region,
                         )?;
                         let plan = roko_tools::paste_region(&document, layer, &block, x, y)?;
-                        (
-                            plan.command.into_iter().collect(),
-                            plan.changed_pixels,
-                            Some(source_plan),
-                        )
+                        if source.info.source.document == target.document {
+                            let commands = source_plan
+                                .command
+                                .into_iter()
+                                .chain(plan.command)
+                                .collect();
+                            (
+                                commands,
+                                plan.changed_pixels + source_plan.changed_pixels,
+                                None,
+                            )
+                        } else {
+                            (
+                                plan.command.into_iter().collect(),
+                                plan.changed_pixels,
+                                Some(source_plan),
+                            )
+                        }
                     }
                 } else {
                     let plan = roko_tools::paste_region(&document, layer, &block, x, y)?;

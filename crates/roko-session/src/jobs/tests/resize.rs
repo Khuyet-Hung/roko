@@ -76,7 +76,7 @@ fn finished_resize_worker_does_not_commit_before_poll_and_cancel_discards_plan()
         version
     );
     assert_eq!(
-        &session.snapshot(&version).unwrap().layers()[0].pixels()[..4],
+        &session.snapshot(&version, None).unwrap().layers()[0].pixels()[..4],
         [7, 8, 9, 0]
     );
     session
@@ -93,7 +93,46 @@ fn finished_resize_worker_does_not_commit_before_poll_and_cancel_discards_plan()
         version
     );
     assert_eq!(
-        &session.snapshot(&version).unwrap().layers()[0].pixels()[..4],
+        &session.snapshot(&version, None).unwrap().layers()[0].pixels()[..4],
         [7, 8, 9, 0]
     );
+}
+
+#[test]
+fn readonly_resize_preview_can_render_an_exhausted_document_revision() {
+    let document = roko_core::Document::from_parts(
+        "max-revision".into(),
+        2,
+        1,
+        u64::MAX,
+        1,
+        vec![
+            roko_core::Layer::from_pixels(1, "pixels".into(), vec![255, 0, 0, 255, 0, 0, 255, 255])
+                .unwrap(),
+        ],
+    )
+    .unwrap();
+    let session = Session::new();
+    let version = Version {
+        document: crate::DocumentRef {
+            session: session.id(),
+            document_id: "max-revision".into(),
+            generation: 1,
+        },
+        revision: u64::MAX,
+    };
+    let source = crate::Rect {
+        x: 0,
+        y: 0,
+        width: 2,
+        height: 1,
+    };
+    let destination = crate::Rect { width: 1, ..source };
+    let output =
+        crate::resize::run_resize(document, version.clone(), 1, source, destination, true).unwrap();
+    let crate::worker::Output::ResizePreview(preview) = output else {
+        panic!("preview")
+    };
+    assert_eq!(preview.preview.version, version);
+    assert_eq!(&*preview.preview.rgba, [0, 0, 255, 255, 0, 0, 0, 0]);
 }

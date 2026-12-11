@@ -67,6 +67,7 @@ impl Controller {
             } else {
                 self.send(
                     TaskKind::PasteClipboard {
+                        frame: self.frame_id().expect("active frame"),
                         target,
                         layer,
                         x,
@@ -82,8 +83,8 @@ impl Controller {
         &mut self,
         target: Version,
         layer: u64,
-        x: u32,
-        y: u32,
+        point: (u32, u32),
+        frame: u64,
         clipboard: Option<ClipboardInfo>,
     ) {
         if self.copy_cancelled {
@@ -93,12 +94,15 @@ impl Controller {
         if let Some(info) = clipboard {
             self.transfer_source = Some(info.clone());
             self.submit(
-                Action::Paste {
-                    target,
-                    layer,
-                    x,
-                    y,
-                    clipboard: info.id,
+                Action::OnFrame {
+                    frame,
+                    action: Box::new(Action::Paste {
+                        target,
+                        layer,
+                        x: point.0,
+                        y: point.1,
+                        clipboard: info.id,
+                    }),
                 },
                 TaskKind::StartPaste,
             );

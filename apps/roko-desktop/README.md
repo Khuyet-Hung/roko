@@ -1,6 +1,10 @@
 # roko-desktop
 
-Trạng thái: active M3c, cửa sổ thật đã chạy trên Windows với wgpu DX12 và display 125%.
+Timeline ở dưới canvas: Add frame tạo frame trống sau frame đang chọn, Duplicate frame sao chép các cel, click frame để chọn, Delete frame xóa (giữ ít nhất một frame và không xóa frame mốc của tag). Nhập Duration ms và Apply duration để lưu thời lượng 1..60000 ms. Chọn frame không dirty; sửa pixel/thời lượng/thêm/xóa dùng chung session và undo/redo. Tối đa 64 frame, tổng raster logic 64 MiB nên tài liệu lớn có thể chạm giới hạn trước 64 frame. Save lưu toàn bộ animation vào project v4, Open vẫn đọc v1/v2/v3. PNG export lấy frame đang chọn. Play/Pause, Loop và onion skin được mô tả bên dưới.
+
+Palette của document nằm dưới Color: click swatch để chọn màu vẽ, Add color lưu màu hiện tại, Replace color thay swatch đang chọn, Remove color xóa swatch. Tối đa 256 màu, có thể rỗng; sửa bảng màu không đổi pixel đã vẽ. Các nút dùng session batch và undo/redo. Palette được lưu từ project v2 (writer hiện tại v4); file v1 mở với tám màu mặc định. Màu vẽ hiện tại không lưu trong project.
+
+Trạng thái: các chức năng M4 và nghiệm thu local Windows đã đạt với wgpu DX12/display 125%; hosted CI còn chờ repository đích. Xem [nghiệm thu M4](../../docs/m4-acceptance.md).
 
 Entry point giữ GatewayHost/BridgeHost và Editor trong cùng process. Root bắt buộc tồn tại. UI và MCP attached dùng đúng một session owner. Không có document engine riêng hoặc embedded LLM.
 
@@ -11,11 +15,11 @@ New-Item -ItemType Directory -Path .local/workspace -Force
 cargo run --locked -p roko-desktop -- --root .local/workspace
 ```
 
-Bản đã build trong đợt kiểm chứng hiện tại nằm ở .local/target-m3a-check/debug/roko-desktop.exe; chạy với --root <existing-directory>. Không có document demo được tạo tự động.
+Bản đầy đủ M4 được kiểm chứng nằm ở `.local/target-sheet-desktop/debug/roko-desktop.exe`; chạy với `--root <existing-directory>`. Bản cũ đang mở ở target-m3a-check chưa được thay binary/restart. Không có document demo được tạo tự động.
 
 New tạo canvas và layer đầu. Pencil B, Eraser E, Fill G, palette/color picker, chọn/add layer, undo Ctrl+Z và redo Ctrl+Shift+Z/Ctrl+Y. Fill một click trên layer được chọn, đúng RGBA8 và nối bốn hướng; worker chạy rồi owner commit một undo group. Cancel fill yêu cầu hủy trước commit; stale hiện lỗi và không tự retry. Wheel zoom quanh con trỏ; nút giữa hoặc phím mũi tên pan. Zoom nguyên theo physical pixel, grid tùy chọn. File path trên toolbar là relative trong root; Save dùng .roko, Export PNG đổi đuôi thành .png. Open không nhận bản document ID trùng đang mở. Lỗi được hiện trên status, không giả báo lưu thành công.
 
-Project đã lưu không chứa undo history, theo format v1. Dirty document được đánh dấu *. UI xác nhận trước đóng document/ứng dụng nếu chưa lưu; không có autosave/recovery. Save snapshot cũ không đánh dấu revision mới sạch.
+Project writer hiện tại là v4, đọc tương thích v1–v3 và không lưu undo history. Dirty document được đánh dấu *. UI xác nhận trước đóng document/ứng dụng nếu chưa lưu; không có autosave/recovery. Save snapshot cũ không đánh dấu revision mới sạch.
 
 Rectangle R: kéo chọn vùng (gồm hai pixel đầu/cuối), Fill region tô cả vùng bằng màu hiện tại, Clear region xóa RGBA về 0; mỗi thao tác là một undo group. B/E/G giữ vùng và giới hạn Pencil/Eraser/flood Fill bên trong. Esc bỏ chọn. Vùng hoàn tất giữ qua revision, mất khi đổi document/generation/layer, không lưu vào project. Gesture đang kéo vẫn bị hủy khi revision đổi. Chỉ chọn không làm tài liệu dirty. Chi tiết: [0016](../../docs/decisions/0016-rectangle-region.md), [0017](../../docs/decisions/0017-rectangle-mask.md).
 
@@ -29,7 +33,28 @@ Resize width/height và Resize region thay kích thước vùng chọn, giữ g�
 
 Resize trực tiếp: dùng Rectangle R chọn vùng, kéo một trong bốn ô vuông ở góc rồi thả để áp dụng một bước undo. Góc đối diện giữ cố định; mặc định giữ tỉ lệ, giữ Shift để đổi chiều rộng/cao độc lập. Preview và kích thước hiển thị trong lúc kéo; ảnh có thể cập nhật sau con trỏ khi worker đang tính. Esc trong lúc kéo hủy resize và giữ vùng nguồn; Esc khi không kéo bỏ chọn. Mất focus, đổi tool/layer/document/revision hoặc zoom/pan hủy gesture. Đích dừng trong canvas, không lật khi kéo qua góc đối diện. Width/Height vẫn dùng để nhập chính xác. Xem [0023](../../docs/decisions/0023-resize-handles.md).
 
+## Playback animation
+
+Timeline có Play/Pause và Loop (mặc định bật). Play chạy từ frame đang chọn sau khi tải xong preview mọi frame; Pause giữ frame, Play tiếp theo chạy lại đủ thời lượng frame đó. Tắt Loop dừng ở frame cuối. Chọn frame bằng tay hoặc sửa document dừng playback; canvas chặn vẽ trong khi tải/phát và giữ nguyên màu hiển thị. Đổi document/revision, mất focus hoặc lỗi cũng dừng. Playback không dirty hoặc thêm undo. Cache RGBA tối đa 64 MiB; vượt trần báo lỗi trước khi phát. Thời lượng 1 ms được lưu chính xác nhưng màn hình có thể bỏ qua frame ngắn. Xem [0026](../../docs/decisions/0026-animation-playback.md).
+
+## Onion skin
+
+Onion skin trong timeline hiển thị frame liền trước màu đỏ nhạt và frame liền sau màu xanh nhạt dưới frame hiện tại. Mặc định tắt; Previous/Next chọn từng hướng, Opacity % mặc định 25 và chỉnh 0..100%. Không wrap ở đầu/cuối; không hiển thị ghost khi Play hoặc có preview resize dự đoán. Pixel hiện tại opaque che ghost. Bật/tắt hoặc chỉnh opacity không dirty/thêm undo; đổi opacity không tải lại pixel preview. Cache tối đa hai preview RGBA/8 MiB và không thêm onion vào PNG/project. Xem [0027](../../docs/decisions/0027-onion-skin.md).
+
+## Animation tags
+
+Tags dưới timeline: chọn New tag, nhập tên, chọn Start/End frame rồi Create tag. Chọn tag đã có để sửa bằng Apply tag hoặc Delete tag; các sửa đổi dùng session và undo/redo. Tối đa 64 tag, tên UTF-8 tối đa 128 byte và duy nhất; hai đầu inclusive, các đoạn được chồng nhau. Chèn frame bên trong đoạn giữ tag theo ID; frame mốc cần đổi/xóa tag trước khi xóa frame. Chọn tag không dirty. Playback range chọn All frames hoặc tên tag, rồi Play; Loop/one-shot chỉ chạy trong đoạn đó và Pause giữ frame. Đổi scope dừng playback, scope không lưu vào project. Project v4 lưu tag/watermark, reader mở v1–v3 với tag rỗng. Xem [0028](../../docs/decisions/0028-animation-tags.md).
+
+## Xuất spritesheet
+
+Đặt tên trong ô đường dẫn, chọn Columns (0=Auto), bấm Export sheet. `hero.roko` sẽ xuất thư mục mới `hero.spritesheet/` gồm `sheet.png` và `sheet.json`; parent phải tồn tại, thư mục đích đã có sẽ báo lỗi để chọn tên mới. Auto dùng ceil(sqrt(số frame)); số cột tùy chọn 1..số frame. Xuất toàn bộ animation theo timeline dù đang xem frame khác hoặc chọn tag playback. Mỗi ô nguyên canvas, row-major, không trim/scale/padding; ô dư transparent. JSON schema `roko.spritesheet` version 1 có layout/cell size, source document/revision, frame ID/rect/thời lượng ms và tag ID/from/to zero-based inclusive. Project, undo và dirty không đổi; export không thay Save.
+
+Giới hạn riêng: tối đa 8192 px/cạnh, 64 MiB sheet RGBA, 64 KiB JSON. Nếu layout vượt trần cần đổi số cột hoặc giảm kích thước/số frame trong document. Worker chuẩn bị cả hai file, owner poll mới công bố thư mục; Cancel file job ngăn publish nếu được nhận trước commit. Đây là schema Roko trung lập, chưa có adapter engine hoặc xuất riêng tag. Xem [0029](../../docs/decisions/0029-spritesheet-export.md).
+
 ## Kết nối AI vào cửa sổ này
+
+
+
 
 Mở AI connection ở panel phải, copy endpoint path. Launch roko-mcp-server --connect <path>. Descriptor/token private trong runtime; chỉ copy đường dẫn, không copy nội dung. Root/owner ở desktop, không chạy sidecar --root để điều khiển cửa sổ này. Cấu hình native headless đang có không tự thay đổi. Endpoint đổi khi khởi động lại desktop; reconnect khi host còn sống dùng resume credential trong sidecar.
 

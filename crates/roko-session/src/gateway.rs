@@ -178,10 +178,29 @@ impl Gateway {
     }
 
     fn authorize(&self, mut action: Action) -> GatewayResult<Action> {
+        if let Action::OnFrame {
+            frame,
+            action: inner,
+        } = action
+        {
+            let scoped = Action::OnFrame {
+                frame,
+                action: inner,
+            };
+            scoped.frame_scope()?;
+            let Action::OnFrame { action: inner, .. } = scoped else {
+                unreachable!()
+            };
+            return Ok(Action::OnFrame {
+                frame,
+                action: Box::new(self.authorize(*inner)?),
+            });
+        }
         let (path, extension, read) = match &mut action {
             Action::Open { path } => (path, "roko", true),
             Action::Save { path, .. } => (path, "roko", false),
             Action::Export { path, .. } => (path, "png", false),
+            Action::ExportSpritesheet { path, .. } => (path, "spritesheet", false),
             _ => return Ok(action),
         };
         let input = path

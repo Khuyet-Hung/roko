@@ -7,9 +7,10 @@ impl Session {
         layer: u64,
         region: Rect,
         axis: FlipAxis,
+        frame: Option<u64>,
     ) -> Result<JobRef> {
         self.ensure_job_capacity()?;
-        let document = self.snapshot(target)?;
+        let document = self.snapshot(target, frame)?;
         self.launch(
             Task::Flip {
                 document,

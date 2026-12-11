@@ -30,6 +30,15 @@ fn write_png(writer: impl Write, width: u32, height: u32, pixels: &[u8]) -> Resu
         }
         .into());
     }
+    write_rgba_png(writer, width, height, pixels)
+}
+
+pub(crate) fn write_rgba_png(
+    writer: impl Write,
+    width: u32,
+    height: u32,
+    pixels: &[u8],
+) -> Result<()> {
     let mut encoder = png::Encoder::new(writer, width, height);
     encoder.set_color(png::ColorType::Rgba);
     encoder.set_depth(png::BitDepth::Eight);

@@ -3,11 +3,31 @@ use std::sync::Arc;
 
 #[derive(Debug)]
 pub(crate) enum Delta {
+    Tags {
+        previous: Vec<crate::Tag>,
+    },
+    InsertedFrame {
+        id: u64,
+        index: usize,
+        stored: Option<crate::Frame>,
+    },
+    DeletedFrame {
+        index: usize,
+        stored: Option<crate::Frame>,
+    },
+    FrameDuration {
+        frame: u64,
+        previous: u32,
+    },
+    Palette {
+        previous: Vec<[u8; 4]>,
+    },
     Created {
         id: u64,
         name: String,
     },
     Pixels {
+        frame: u64,
         layer: u64,
         rect: Rect,
         previous: Vec<u8>,

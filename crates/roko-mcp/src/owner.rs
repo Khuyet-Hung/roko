@@ -27,9 +27,9 @@ impl Owner {
             "clipboard":output::clipboard(self.session.clipboard_info()),
             "next_request_id":self.session.next_request_id().map(|id|id.to_string()),
             "mode":"headless","pixel_format":"rgba8_srgb_straight_alpha",
-            "limits":{"max_dimension":1024,"max_layers":16,"max_commands":128,
+            "limits":{"max_dimension":1024,"max_layers":16,"max_commands":128,"max_palette_colors":256,"max_tags":64,"max_tag_name_bytes":128,"max_frames":64,"max_frame_duration_ms":60000,"max_document_raster_bytes":67108864,
                 "max_pixel_bytes":crate::MAX_PIXEL_BYTES,"max_batch_pixel_bytes":crate::MAX_BATCH_PIXEL_BYTES,
-                "max_input_line_bytes":crate::MAX_INPUT_LINE_BYTES},
+                "max_sheet_dimension":roko_session::MAX_SHEET_DIMENSION,"max_sheet_bytes":roko_session::MAX_SHEET_BYTES,"max_sheet_metadata_bytes":roko_session::MAX_SHEET_METADATA_BYTES,"max_input_line_bytes":crate::MAX_INPUT_LINE_BYTES},
             "instructions":"Use decimal-string IDs. Serialize mutation request IDs. Retry exact requests. Poll jobs to commit; cancel before poll to discard."}))
     }
 
@@ -61,21 +61,34 @@ impl Owner {
         let session = self.check_session(&input.session_id)?;
         reject_client(input.client_id.as_deref())?;
         let action = convert::edit(input.action, session)?;
+        let affected_tags = output::tag_ids(&action);
         let affected = match &action {
             Action::Edit { commands, .. } => Some(
                 commands
                     .iter()
-                    .map(|command| match command {
-                        roko_session::Command::CreateLayer { id, .. } => id.to_string(),
-                        roko_session::Command::WritePixels { layer, .. } => layer.to_string(),
+                    .filter_map(|command| match command {
+                        roko_session::Command::CreateLayer { id, .. } => Some(id.to_string()),
+                        roko_session::Command::WritePixels { layer, .. }
+                        | roko_session::Command::WriteCelPixels { layer, .. } => {
+                            Some(layer.to_string())
+                        }
+                        roko_session::Command::SetPalette { .. }
+                        | roko_session::Command::CreateTag { .. }
+                        | roko_session::Command::UpdateTag { .. }
+                        | roko_session::Command::DeleteTag { .. }
+                        | roko_session::Command::CreateFrame { .. }
+                        | roko_session::Command::DeleteFrame { .. }
+                        | roko_session::Command::SetFrameDuration { .. } => None,
                     })
                     .collect::<std::collections::BTreeSet<_>>(),
             ),
             _ => None,
         };
+        let action = convert::frame_action(action, input.frame_id.as_deref())?;
         let mut response = self.submit(session, &input.request_id, action)?;
         if let Some(affected) = affected {
             response.json["affected_layer_ids"] = json!(affected);
+            response.json["affected_tag_ids"] = affected_tags;
         }
         Ok(response)
     }
@@ -86,9 +99,12 @@ impl Owner {
         self.submit(
             session,
             &input.request_id,
-            Action::Preview {
-                target: convert::target(input.target, session)?,
-            },
+            convert::frame_action(
+                Action::Preview {
+                    target: convert::target(input.target, session)?,
+                },
+                input.frame_id.as_deref(),
+            )?,
         )
     }
 
@@ -96,6 +112,18 @@ impl Owner {
         reject_client(input.client_id.as_deref())?;
         let session = self.check_session(&input.session_id)?;
         let (action, read) = match input.action {
+            FileAction::ExportSpritesheet {
+                target,
+                path,
+                columns,
+            } => (
+                Action::ExportSpritesheet {
+                    target: convert::target(target, session)?,
+                    path: self.root.candidate(&path, "spritesheet")?,
+                    columns,
+                },
+                false,
+            ),
             FileAction::Open { path } => (
                 Action::Open {
                     path: self.root.candidate(&path, "roko")?,
@@ -117,6 +145,7 @@ impl Owner {
                 false,
             ),
         };
+        let action = convert::frame_action(action, input.frame_id.as_deref())?;
         let request = Request {
             session,
             id: convert::number(&input.request_id)?,
@@ -125,8 +154,12 @@ impl Owner {
         if let Some(reply) = self.session.replay(&request)? {
             return reply.map(output::reply).map_err(Fault::from);
         }
-        let path = match &request.action {
-            Action::Open { path } | Action::Save { path, .. } | Action::Export { path, .. } => path,
+        let (leaf, _) = request.action.frame_scope()?;
+        let path = match leaf {
+            Action::Open { path }
+            | Action::Save { path, .. }
+            | Action::Export { path, .. }
+            | Action::ExportSpritesheet { path, .. } => path,
             _ => unreachable!("file request is constructed above"),
         };
         self.root.authorize(path, read)?;

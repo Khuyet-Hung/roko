@@ -1,8 +1,6 @@
+pub use crate::job_status::{JobOutput, JobStatus};
 use crate::worker::{Output, Task};
-use crate::{
-    Artifact, DocumentInfo, DocumentRef, Error, JobRef, MAX_JOBS, MAX_WORKERS, Preview, Result,
-    Session, Version,
-};
+use crate::{DocumentRef, Error, JobRef, MAX_JOBS, MAX_WORKERS, Result, Session, Version};
 use std::{
     path::Path,
     sync::{
@@ -15,58 +13,6 @@ use std::{
 
 #[cfg(test)]
 mod tests;
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum JobOutput {
-    ResizePreview(crate::ResizePreview),
-    Resized {
-        version: Version,
-        layer: u64,
-        region: crate::Rect,
-        destination: crate::Rect,
-        changed_pixels: u32,
-    },
-    Rotated {
-        version: Version,
-        layer: u64,
-        region: crate::Rect,
-        destination: crate::Rect,
-        direction: crate::RotationDirection,
-        changed_pixels: u32,
-    },
-    Transfer(crate::TransferResult),
-    Flipped {
-        version: Version,
-        layer: u64,
-        region: crate::Rect,
-        axis: crate::FlipAxis,
-        changed_pixels: u32,
-    },
-    Filled {
-        version: Version,
-        layer: u64,
-        changed_pixels: u32,
-    },
-    Opened(DocumentInfo),
-    Preview(Preview),
-    Saved(Artifact),
-    Exported(Artifact),
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum JobStatus {
-    Queued,
-    Running,
-    Succeeded(JobOutput),
-    Failed(Error),
-    Cancelled,
-}
-
-impl JobStatus {
-    pub fn is_terminal(&self) -> bool {
-        matches!(self, Self::Succeeded(_) | Self::Failed(_) | Self::Cancelled)
-    }
-}
 
 pub(crate) struct JobRecord {
     pub(crate) status: JobStatus,
@@ -184,9 +130,13 @@ impl Session {
         self.launch(Task::Open(path), None, true)
     }
 
-    pub(crate) fn launch_preview(&mut self, target: &Version) -> Result<JobRef> {
+    pub(crate) fn launch_preview(
+        &mut self,
+        target: &Version,
+        frame: Option<u64>,
+    ) -> Result<JobRef> {
         self.ensure_job_capacity()?;
-        let document = self.snapshot(target)?;
+        let document = self.snapshot(target, frame)?;
         self.launch(
             Task::Preview {
                 document,
@@ -202,9 +152,10 @@ impl Session {
         target: &Version,
         path: &Path,
         png: bool,
+        frame: Option<u64>,
     ) -> Result<JobRef> {
         self.ensure_job_capacity()?;
-        let document = self.snapshot(target)?;
+        let document = self.snapshot(target, frame)?;
         let path = std::path::absolute(path).map_err(|error| Error::Io(error.to_string()))?;
         self.launch(
             Task::File {
@@ -290,6 +241,7 @@ impl Session {
 
     fn finish_output(&mut self, output: Output) -> Result<JobOutput> {
         match output {
+            Output::Spritesheet(prepared) => prepared.commit(),
             Output::ResizePreview(preview) => {
                 self.validate(&preview.preview.version)?;
                 Ok(JobOutput::ResizePreview(preview))

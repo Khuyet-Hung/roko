@@ -98,11 +98,7 @@ pub fn flood_fill_in(
         output
     };
     Ok(FillPlan {
-        command: Some(Command::WritePixels {
-            layer,
-            rect,
-            rgba: output,
-        }),
+        command: Some(document.pixel_command(layer, rect, output)),
         changed_pixels,
     })
 }

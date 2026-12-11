@@ -3,7 +3,9 @@ use roko_session::{
     Preview, SessionId, Version,
 };
 use std::time::{Duration, Instant};
+mod onion;
 mod pixel_jobs;
+mod playback;
 pub(crate) mod resize_preview;
 mod transfer;
 
@@ -23,6 +25,7 @@ pub(crate) enum TaskKind {
     StartPaste,
     ClearClipboard,
     PasteClipboard {
+        frame: u64,
         target: Version,
         layer: u64,
         x: u32,
@@ -30,6 +33,7 @@ pub(crate) enum TaskKind {
     },
     StartPixelJob,
     CancelPixelJob,
+    CancelFileJob,
     Snapshot,
     Changes,
     Mutation {
@@ -47,6 +51,8 @@ pub(crate) struct Task {
 }
 
 pub(crate) struct Controller {
+    pub onion: crate::onion::Onion,
+    pub playback: crate::playback::Playback,
     pub resize_preview: resize_preview::ResizePreviewState,
     pub handle: GatewayHandle,
     pub session: SessionId,
@@ -55,6 +61,9 @@ pub(crate) struct Controller {
     pub documents: Vec<DocumentInfo>,
     pub active: Option<DocumentRef>,
     pub layer: Option<u64>,
+    pub frame: Option<u64>,
+    pub playback_tag: Option<u64>,
+    frame_document: Option<DocumentRef>,
     pub preview: Option<Preview>,
     pub message: String,
     pub fatal: bool,
@@ -80,6 +89,8 @@ pub(crate) struct Controller {
 impl Controller {
     pub fn new(handle: GatewayHandle, session: SessionId, client: ClientId) -> Self {
         Self {
+            onion: crate::onion::Onion::default(),
+            playback: crate::playback::Playback::default(),
             resize_preview: resize_preview::ResizePreviewState::default(),
             handle,
             session,
@@ -88,6 +99,9 @@ impl Controller {
             documents: Vec::new(),
             active: None,
             layer: None,
+            frame: None,
+            playback_tag: None,
+            frame_document: None,
             preview: None,
             message: "Ready".into(),
             fatal: false,
@@ -146,9 +160,24 @@ impl Controller {
     }
 
     pub fn current_preview(&self) -> Option<&Preview> {
-        self.preview
-            .as_ref()
-            .filter(|preview| Some(&preview.version) == self.current().map(|info| &info.version))
+        let version = &self.current()?.version;
+        let frame = self.frame_id()?;
+        self.playback.preview(version, frame).or_else(|| {
+            self.preview
+                .as_ref()
+                .filter(|preview| &preview.version == version && preview.frame == frame)
+        })
+    }
+
+    pub fn frame_id(&self) -> Option<u64> {
+        let info = self.current()?;
+        if self.frame_document.as_ref() == Some(&info.version.document) {
+            self.frame
+                .filter(|id| info.frames.iter().any(|frame| frame.id == *id))
+                .or_else(|| info.frames.first().map(|frame| frame.id))
+        } else {
+            info.frames.first().map(|frame| frame.id)
+        }
     }
 
     pub fn tick(&mut self) {
@@ -165,6 +194,7 @@ impl Controller {
             self.complete(kind, result);
         }
         self.reconcile();
+        self.tick_playback(Instant::now());
         if self.fatal {
             return;
         }
@@ -204,6 +234,7 @@ impl Controller {
             .iter()
             .any(|task| matches!(task.kind, TaskKind::StartPreview | TaskKind::Snapshot));
         if self.current_preview().is_none()
+            && !self.playback.wanted
             && self.preview_job.is_none()
             && !preview_starting
             && !self.refresh
@@ -217,6 +248,7 @@ impl Controller {
                 TaskKind::StartPreview,
             );
         }
+        self.tick_onion();
     }
 
     pub fn send(&mut self, kind: TaskKind, operation: GatewayOperation) -> bool {
@@ -256,12 +288,21 @@ impl Controller {
                 .map(|info| info.version.document.clone());
             self.layer = None;
         }
-        if let Some(info) = self.current() {
+        if self.frame_document != self.active {
+            self.playback_tag = None;
+            self.frame_document = self.active.clone();
+            self.frame = None;
+        }
+        if let Some(info) = self.current().cloned() {
             if !info.layers.iter().any(|layer| Some(layer.id) == self.layer) {
                 self.layer = info.layers.last().map(|layer| layer.id);
             }
+            if !info.frames.iter().any(|frame| Some(frame.id) == self.frame) {
+                self.frame = info.frames.first().map(|frame| frame.id);
+            }
         } else {
             self.layer = None;
+            self.frame = None;
         }
         if self.current_preview().is_none() {
             self.preview = None;

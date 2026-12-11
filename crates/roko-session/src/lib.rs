@@ -3,13 +3,21 @@ mod changes;
 mod error;
 mod file_root;
 mod fill;
+mod frame_info;
+mod frame_scope;
+pub use frame_info::FrameInfo;
 mod flip;
 pub use roko_tools::FlipAxis;
 pub use roko_tools::RotationDirection;
 mod gateway;
 mod gateway_host;
 mod identity;
+mod job_status;
 mod jobs;
+mod spritesheet;
+pub use spritesheet::{
+    MAX_SHEET_BYTES, MAX_SHEET_DIMENSION, MAX_SHEET_METADATA_BYTES, SheetArtifact,
+};
 mod limits;
 mod model;
 mod owner;
@@ -38,3 +46,8 @@ pub use owner::Session;
 pub use request::{Action, Reply, Request};
 pub use roko_core::Error as CoreError;
 pub use roko_core::{Command, Rect};
+pub use roko_core::{
+    DEFAULT_FRAME_DURATION_MS, MAX_DOCUMENT_RASTER_BYTES, MAX_FRAME_DURATION_MS, MAX_FRAMES,
+};
+pub use roko_core::{DEFAULT_PALETTE, MAX_PALETTE_COLORS};
+pub use roko_core::{MAX_TAG_NAME_BYTES, MAX_TAGS, Tag};

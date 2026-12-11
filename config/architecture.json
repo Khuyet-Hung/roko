@@ -1,6 +1,8 @@
 {
   "max_source_lines": 350,
   "max_test_lines": 600,
+  "storage": { "project_version": 4, "max_frames": 64, "max_document_raster_bytes": 67108864, "max_tags": 64, "max_tag_name_bytes": 128 },
+  "export_limits": { "max_sheet_dimension": 8192, "max_sheet_bytes": 67108864, "max_sheet_metadata_bytes": 65536 },
   "packages": [
     { "name": "roko-core", "path": "crates/roko-core", "status": "active", "internal": [], "external": ["thiserror"] },
     { "name": "roko-render", "path": "crates/roko-render", "status": "active", "internal": ["roko-core"], "external": [] },

@@ -1,6 +1,6 @@
 use crate::tool::PixelTool;
 use crate::{Editor, controller::TaskKind};
-use egui::{Color32, Ui};
+use egui::Ui;
 use roko_session::Action;
 
 impl Editor {
@@ -57,41 +57,19 @@ impl Editor {
             }
         }
         self.transfer_panel(ui);
+        if let Some(job) = self.controller.file_job
+            && ui.button("Cancel file job").clicked()
+        {
+            self.controller
+                .submit(Action::Cancel { job }, TaskKind::CancelFileJob);
+        }
         if self.controller.pixel_job.is_some() && ui.button("Cancel operation").clicked() {
             self.controller.cancel_pixel_job();
         }
         ui.add_space(8.0);
         ui.label("Color");
         ui.color_edit_button_srgba_unmultiplied(&mut self.color);
-        let palette = [
-            [22, 24, 29, 255],
-            [255, 255, 255, 255],
-            [255, 83, 97, 255],
-            [255, 196, 76, 255],
-            [78, 216, 158, 255],
-            [75, 195, 255, 255],
-            [157, 117, 255, 255],
-            [235, 139, 208, 255],
-        ];
-        ui.horizontal_wrapped(|ui| {
-            for rgba in palette {
-                let color = Color32::from_rgba_unmultiplied(rgba[0], rgba[1], rgba[2], rgba[3]);
-                if ui
-                    .add(egui::Button::new("   ").fill(color))
-                    .on_hover_text(format!(
-                        "RGBA {}, {}, {}, {}",
-                        rgba[0], rgba[1], rgba[2], rgba[3]
-                    ))
-                    .clicked()
-                {
-                    self.canvas.cancel();
-                    self.color = rgba;
-                    if self.tool == PixelTool::Eraser {
-                        self.tool = PixelTool::Pencil;
-                    }
-                }
-            }
-        });
+        self.palette_panel(ui);
         ui.label(format!(
             "RGBA  {}  {}  {}  {}",
             self.color[0], self.color[1], self.color[2], self.color[3]

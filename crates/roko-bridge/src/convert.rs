@@ -200,67 +200,18 @@ pub fn target(input: Target, session: SessionId) -> Result<Version, Fault> {
 }
 
 pub fn commands(input: Vec<CommandInput>) -> Result<Vec<Command>, Fault> {
-    if input.len() > 128 {
-        return Err(Fault::new("PAYLOAD_LIMIT", "batch exceeds 128 commands"));
-    }
-    let mut total = 0usize;
-    input
-        .into_iter()
-        .map(|command| match command {
-            CommandInput::CreateLayer { layer_id, name } => Ok(Command::CreateLayer {
-                id: number(&layer_id)?,
-                name,
-            }),
-            CommandInput::WritePixels {
-                layer_id,
-                rect,
-                pixels,
-            } => {
-                let bytes = (rect.width as u64)
-                    .checked_mul(rect.height as u64)
-                    .and_then(|size| size.checked_mul(4))
-                    .filter(|bytes| *bytes <= MAX_PIXEL_BYTES as u64)
-                    .ok_or_else(|| Fault::new("PAYLOAD_LIMIT", "pixel region exceeds 4 MiB"))?
-                    as usize;
-                total += bytes;
-                if total > MAX_BATCH_PIXEL_BYTES {
-                    return Err(Fault::new("PAYLOAD_LIMIT", "decoded batch exceeds 16 MiB"));
-                }
-                let rgba = match pixels {
-                    PixelInput::Solid { rgba } => rgba.repeat(bytes / 4),
-                    PixelInput::Base64 { data } => {
-                        let expected = bytes.div_ceil(3) * 4;
-                        if data.len() != expected {
-                            return Err(Fault::new(
-                                "BUFFER_LENGTH",
-                                "base64 length does not match the region",
-                            ));
-                        }
-                        let decoded = STANDARD.decode(data).map_err(|_| {
-                            Fault::new("INVALID_BASE64", "pixel payload is not canonical base64")
-                        })?;
-                        if decoded.len() != bytes {
-                            return Err(Fault::new(
-                                "BUFFER_LENGTH",
-                                "decoded bytes do not match the region",
-                            ));
-                        }
-                        decoded
-                    }
-                };
-                Ok(Command::WritePixels {
-                    layer: number(&layer_id)?,
-                    rect: Rect {
-                        x: rect.x,
-                        y: rect.y,
-                        width: rect.width,
-                        height: rect.height,
-                    },
-                    rgba,
-                })
-            }
-        })
-        .collect()
+    command_input::commands(input)
+}
+
+mod command_input;
+
+pub fn frame_action(
+    action: roko_session::Action,
+    frame: Option<&str>,
+) -> Result<roko_session::Action, Fault> {
+    action
+        .in_frame(frame.map(number).transpose()?)
+        .map_err(Fault::from)
 }
 
 #[cfg(test)]

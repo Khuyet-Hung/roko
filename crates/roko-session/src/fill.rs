@@ -5,20 +5,20 @@ impl Session {
         &mut self,
         target: &Version,
         layer: u64,
-        x: u32,
-        y: u32,
+        point: (u32, u32),
         rgba: [u8; 4],
         region: Option<crate::Rect>,
+        frame: Option<u64>,
     ) -> Result<JobRef> {
         self.ensure_job_capacity()?;
-        let document = self.snapshot(target)?;
+        let document = self.snapshot(target, frame)?;
         self.launch(
             Task::Fill {
                 document,
                 target: target.clone(),
                 layer,
-                x,
-                y,
+                x: point.0,
+                y: point.1,
                 rgba,
                 region,
             },

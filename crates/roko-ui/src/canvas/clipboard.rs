@@ -77,6 +77,7 @@ impl Canvas {
         if controller
             .version()
             .is_some_and(|version| version.document == info.source.document)
+            && controller.frame_id() == Some(info.frame)
         {
             dashed(painter, screen(info.region, canvas, size), dpi);
         }

@@ -28,6 +28,16 @@ Không đưa cloud collaboration, marketplace plugin, tài khoản/thanh toán, 
 
 Giới hạn M1 hiện tại là 1024×1024, 16 layer, 128 command/batch, 16 MiB pixel payload/batch và lịch sử có ngân sách 64 MiB. Đây là giới hạn bảo vệ bản lõi thử nghiệm, chưa phải đặc tả trần của sản phẩm đầy đủ.
 
+Đợt frame/cel M4 (0025) giữ các giới hạn đó, thêm tối đa 64 frame và tổng raster logic 64 MiB/document cho tất cả cel. Duplicate/snapshot dùng Arc/COW; đọc project vẫn bounded theo tổng raster, không tăng trần theo số frame. Workload và bằng chứng được ghi trong 0025. Palette tối đa 256 RGBA swatch dùng chung cho mọi frame.
+
+Playback UI (0026) tải trước các preview với tổng cache RGBA tối đa 64 MiB; vượt trần báo lỗi Play. Giới hạn preview độc lập với cel raster, kể cả document không có layer. Playback theo thời lượng frame bằng đồng hồ monotonic; frame ngắn hơn chu kỳ màn hình có thể bị bỏ qua, không cam kết realtime.
+
+Onion skin UI (0027) giữ tối đa hai neighbor preview RGBA/8 MiB ngoài ngân sách playback, cùng hai texture ghost và buffer chuyển đổi tạm bounded theo canvas. Bật/tắt/hướng/opacity là trạng thái client, không lưu project hoặc xuất PNG. Chỉ lấy frame liền trước/sau, không có nhiều mức ghost hoặc wrap.
+
+Tag animation (0028): tối đa 64 đoạn có ID ổn định, tên UTF-8 tối đa 128 byte/duy nhất và hai frame mốc inclusive; chồng đoạn được phép. UI/MCP CRUD qua command/history, project v4 giữ tag và watermark; đọc v1–v3 vẫn hỗ trợ. Playback range có All frames hoặc một tag; chưa có reverse/ping-pong/loop count/event marker.
+
+Spritesheet (0029) xuất toàn bộ frame theo grid full-canvas, Columns=0 Auto hoặc số cột tùy chọn; thư mục mới `.spritesheet` chứa sheet.png và sheet.json (schema roko.spritesheet v1) cùng frame rect/timing/tag metadata. Đích có sẵn bị từ chối. Giới hạn riêng 8192 pixels/cạnh, 64 MiB sheet RGBA và 64 KiB JSON; không nâng document/canvas budget. Workload 64 frame 1024×256 →8192×2048 đã kiểm chứng giới hạn. Đây là format trung lập của Roko; chưa có xuất riêng tag, atlas trim/padding/rotation hoặc adapter/import engine cụ thể.
+
 Trước khi mở rộng canvas, animation nhiều frame hoặc vẽ tranh, cần đánh giá lại dense buffer, dirty region, tile storage, snapshot và ngân sách history. Không được chỉ nâng hằng số để nhận file lớn hơn. Mỗi thay đổi giới hạn phải kèm workload kiểm chứng và số liệu bộ nhớ/thời gian chạy trên môi trường được ghi lại.
 
 Renderer CPU hiện tại là bản tham chiếu tính đúng màu/alpha. Tốc độ hoặc độ mượt GPU chưa được chứng minh. Không suy ra hiệu năng sản phẩm chỉ từ ngôn ngữ Rust.

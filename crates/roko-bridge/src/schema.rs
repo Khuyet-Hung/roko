@@ -33,6 +33,7 @@ pub struct Target {
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Mutation<T> {
+    pub frame_id: Option<String>,
     #[schemars(
         description = "Required in attached mode: authenticated client_id from roko_session. Omit in headless mode."
     )]
@@ -130,14 +131,29 @@ pub enum EditAction {
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum FileAction {
-    Open { path: String },
-    Save { target: Target, path: String },
-    Export { target: Target, path: String },
+    ExportSpritesheet {
+        target: Target,
+        path: String,
+        #[serde(default)]
+        columns: u32,
+    },
+    Open {
+        path: String,
+    },
+    Save {
+        target: Target,
+        path: String,
+    },
+    Export {
+        target: Target,
+        path: String,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PreviewInput {
+    pub frame_id: Option<String>,
     #[schemars(
         description = "Required in attached mode: authenticated client_id from roko_session. Omit in headless mode."
     )]
@@ -169,6 +185,43 @@ pub enum JobAction {
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub enum CommandInput {
+    CreateTag {
+        tag_id: String,
+        name: String,
+        start_frame_id: String,
+        end_frame_id: String,
+    },
+    UpdateTag {
+        tag_id: String,
+        name: String,
+        start_frame_id: String,
+        end_frame_id: String,
+    },
+    DeleteTag {
+        tag_id: String,
+    },
+    CreateFrame {
+        frame_id: String,
+        after_frame_id: String,
+        source_frame_id: Option<String>,
+        duration_ms: u32,
+    },
+    DeleteFrame {
+        frame_id: String,
+    },
+    SetFrameDuration {
+        frame_id: String,
+        duration_ms: u32,
+    },
+    WriteCelPixels {
+        frame_id: String,
+        layer_id: String,
+        rect: RectInput,
+        pixels: PixelInput,
+    },
+    SetPalette {
+        colors: Vec<[u8; 4]>,
+    },
     CreateLayer {
         layer_id: String,
         name: String,

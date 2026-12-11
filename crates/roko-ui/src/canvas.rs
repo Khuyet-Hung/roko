@@ -1,4 +1,5 @@
 mod clipboard;
+mod onion;
 mod paint;
 mod resize_drag;
 mod resize_geometry;
@@ -19,6 +20,8 @@ struct Gesture {
 pub(crate) struct Canvas {
     pub view: Viewport,
     texture: Option<(Version, TextureHandle)>,
+    texture_frame: u64,
+    onion_textures: [Option<onion::OnionTexture>; 2],
     painted: bool,
     checker: Option<TextureHandle>,
     gesture: Option<Gesture>,
@@ -148,6 +151,7 @@ impl Canvas {
                 || tool != PixelTool::Rectangle
                 || controller.transfer_source.is_some()
                 || drag.request.target != info.version
+                || Some(drag.request.frame) != controller.frame_id()
                 || Some(drag.request.layer) != controller.layer
         }) {
             self.cancel();
@@ -166,6 +170,7 @@ impl Canvas {
             self.cancel();
         }
         let enabled = ui.is_enabled()
+            && !controller.playback.wanted
             && !controller.fatal
             && !controller.mutation_pending()
             && controller.current_preview().is_some();
@@ -174,6 +179,7 @@ impl Canvas {
                 || tool != PixelTool::Rectangle
                 || controller.transfer_source.is_some()
                 || drag.request.target != info.version
+                || Some(drag.request.frame) != controller.frame_id()
                 || Some(drag.request.layer) != controller.layer
         }) {
             self.cancel();

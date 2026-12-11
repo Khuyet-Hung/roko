@@ -37,9 +37,10 @@ impl Session {
         layer: u64,
         region: Rect,
         cut: bool,
+        frame: Option<u64>,
     ) -> Result<JobRef> {
         self.ensure_job_capacity()?;
-        let document = self.snapshot(target)?;
+        let document = self.snapshot(target, frame)?;
         self.launch(
             Task::Transfer(TransferTask::Copy {
                 document,
@@ -56,6 +57,7 @@ impl Session {
     pub(crate) fn finish_transfer(&mut self, output: TransferOutput) -> Result<JobOutput> {
         match output {
             TransferOutput::Copied {
+                frame,
                 target,
                 layer,
                 region,
@@ -68,6 +70,7 @@ impl Session {
                     .checked_add(1)
                     .ok_or(Error::CounterExhausted)?;
                 let info = ClipboardInfo {
+                    frame,
                     id,
                     width: block.width,
                     height: block.height,

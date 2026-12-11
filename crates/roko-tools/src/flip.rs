@@ -51,11 +51,7 @@ pub fn flip_region(
         }
     }
     Ok(FlipPlan {
-        command: (changed_pixels > 0).then_some(Command::WritePixels {
-            layer,
-            rect: region,
-            rgba,
-        }),
+        command: (changed_pixels > 0).then_some(document.pixel_command(layer, region, rgba)),
         changed_pixels,
     })
 }

@@ -12,9 +12,10 @@ impl Session {
         x: u32,
         y: u32,
         clipboard: u64,
+        frame: Option<u64>,
     ) -> Result<JobRef> {
         self.ensure_job_capacity()?;
-        let document = self.snapshot(target)?;
+        let document = self.snapshot(target, frame)?;
         let current = self.clipboard.as_ref().ok_or(Error::EmptyClipboard)?;
         if clipboard != current.info.id {
             return Err(Error::StaleClipboard {
@@ -26,7 +27,7 @@ impl Session {
         let info = current.info.clone();
         let cut = if info.cut {
             Some(Box::new(CutSnapshot {
-                document: self.snapshot(&info.source)?,
+                document: self.snapshot(&info.source, Some(info.frame))?,
                 info,
             }))
         } else {

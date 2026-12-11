@@ -46,7 +46,7 @@ fn preview_stage_measurements() {
             let png = roko_io::encode_png(size, size, &rgba).unwrap();
             let png_ms = started.elapsed().as_secs_f64() * 1000.0;
             let started = Instant::now();
-            let job = session.launch_preview(&version).unwrap();
+            let job = session.launch_preview(&version, None).unwrap();
             let launch_ms = started.elapsed().as_secs_f64() * 1000.0;
             let deadline = started + Duration::from_secs(60);
             let preview = loop {

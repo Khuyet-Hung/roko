@@ -2,6 +2,7 @@ use crate::{Rect, Version};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ClipboardInfo {
+    pub frame: u64,
     pub id: u64,
     pub width: u32,
     pub height: u32,

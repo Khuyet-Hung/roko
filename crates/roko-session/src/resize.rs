@@ -8,6 +8,7 @@ impl Session {
         region: Rect,
         width: u32,
         height: u32,
+        frame: Option<u64>,
     ) -> Result<JobRef> {
         self.launch_resize_to(
             target,
@@ -19,6 +20,7 @@ impl Session {
                 ..region
             },
             false,
+            frame,
         )
     }
 
@@ -29,9 +31,10 @@ impl Session {
         region: Rect,
         destination: Rect,
         preview: bool,
+        frame: Option<u64>,
     ) -> Result<JobRef> {
         self.ensure_job_capacity()?;
-        let document = self.snapshot(target)?;
+        let document = self.snapshot(target, frame)?;
         self.launch(
             Task::Resize {
                 document,
@@ -85,14 +88,19 @@ pub(crate) fn run_resize(
             plan,
         });
     }
-    let mut virtual_document = roko_core::Document::from_parts(
+    let mut virtual_document = roko_core::Document::from_animation(
         document.id().to_owned(),
         document.width(),
         document.height(),
         0,
         document.last_layer_id(),
-        document.layers().to_vec(),
-    )?;
+        document.palette().to_vec(),
+        roko_core::Animation {
+            last_frame_id: document.last_frame_id(),
+            frames: document.frames().to_vec(),
+        },
+    )?
+    .snapshot_for_frame(Some(document.frame_id()))?;
     if let Some(command) = plan.command {
         virtual_document.apply(0, vec![command])?;
     }
@@ -103,6 +111,7 @@ pub(crate) fn run_resize(
         region,
         destination,
         preview: crate::Preview {
+            frame: document.frame_id(),
             version: target,
             width: document.width(),
             height: document.height(),

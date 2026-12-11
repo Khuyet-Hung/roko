@@ -35,6 +35,7 @@ impl Canvas {
             Color32::WHITE,
         );
         let speculative = controller.display_resize_preview();
+        self.paint_onion(ui, painter, controller, canvas);
         if let Some((key, preview)) = speculative {
             if self
                 .resize_texture
@@ -66,11 +67,10 @@ impl Canvas {
             .current_preview()
             .filter(|_| speculative.is_none())
         {
-            if self
-                .texture
-                .as_ref()
-                .is_none_or(|(version, _)| version != &preview.version)
-            {
+            if self.texture.as_ref().is_none_or(|(version, _)| {
+                version != &preview.version || self.texture_frame != preview.frame
+            }) {
+                self.texture_frame = preview.frame;
                 let image = ColorImage::from_rgba_unmultiplied(
                     [preview.width as usize, preview.height as usize],
                     &preview.rgba,

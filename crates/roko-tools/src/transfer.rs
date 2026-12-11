@@ -49,11 +49,7 @@ fn write_plan(document: &Document, layer: u64, region: Rect, rgba: Vec<u8>) -> R
         .filter(|(left, right)| left != right)
         .count() as u32;
     Ok(RegionPlan {
-        command: (changed_pixels > 0).then_some(Command::WritePixels {
-            layer,
-            rect: region,
-            rgba,
-        }),
+        command: (changed_pixels > 0).then_some(document.pixel_command(layer, region, rgba)),
         changed_pixels,
     })
 }

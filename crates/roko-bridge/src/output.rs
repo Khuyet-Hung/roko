@@ -28,8 +28,25 @@ pub fn version(version: &Version) -> Value {
 
 pub fn info(info: &DocumentInfo) -> Value {
     json!({"version":version(&info.version),"width":info.width,"height":info.height,
-        "last_layer_id":info.last_layer_id.to_string(),"can_undo":info.can_undo,"can_redo":info.can_redo,
+        "last_tag_id":info.last_tag_id.to_string(),"tags":info.tags.iter().map(|tag|json!({"tag_id":tag.id.to_string(),"name":tag.name,"start_frame_id":tag.start_frame.to_string(),"end_frame_id":tag.end_frame.to_string()})).collect::<Vec<_>>(),
+        "last_frame_id":info.last_frame_id.to_string(),"frames":info.frames.iter().map(|frame| json!({"frame_id":frame.id.to_string(),"duration_ms":frame.duration_ms})).collect::<Vec<_>>(),"last_layer_id":info.last_layer_id.to_string(),"palette":info.palette,"can_undo":info.can_undo,"can_redo":info.can_redo,
         "layers":info.layers.iter().map(|layer|json!({"layer_id":layer.id.to_string(),"name":layer.name})).collect::<Vec<_>>()})
+}
+
+pub fn tag_ids(action: &roko_session::Action) -> Value {
+    let ids = match action {
+        roko_session::Action::Edit { commands, .. } => commands
+            .iter()
+            .filter_map(|command| match command {
+                roko_session::Command::CreateTag { id, .. }
+                | roko_session::Command::UpdateTag { id, .. }
+                | roko_session::Command::DeleteTag { id } => Some(id.to_string()),
+                _ => None,
+            })
+            .collect::<std::collections::BTreeSet<_>>(),
+        _ => std::collections::BTreeSet::new(),
+    };
+    json!(ids)
 }
 
 pub fn job_ref(job: JobRef) -> Value {
@@ -57,9 +74,12 @@ pub fn job(job: JobRef, status: JobStatus, settled: bool) -> Response {
         JobStatus::Failed(error) => ("failed", Fault::from(error).json()),
         JobStatus::Succeeded(output) => {
             let data = match output {
+                JobOutput::SpritesheetExported(sheet) => {
+                    json!({"kind":"spritesheet","version":version(&sheet.artifact.version),"path":sheet.artifact.path,"image":sheet.artifact.path.join("sheet.png"),"metadata":sheet.artifact.path.join("sheet.json"),"width":sheet.width,"height":sheet.height,"columns":sheet.columns,"rows":sheet.rows,"frame_count":sheet.frame_count})
+                }
                 JobOutput::ResizePreview(result) => {
                     response.image = Some(result.preview.png);
-                    json!({"kind":"resize_preview","version":version(&result.preview.version),"layer_id":result.layer.to_string(),"region":{"x":result.region.x,"y":result.region.y,"width":result.region.width,"height":result.region.height},"destination":{"x":result.destination.x,"y":result.destination.y,"width":result.destination.width,"height":result.destination.height},"width":result.preview.width,"height":result.preview.height,"mime_type":"image/png"})
+                    json!({"kind":"resize_preview","version":version(&result.preview.version),"frame_id":result.preview.frame.to_string(),"layer_id":result.layer.to_string(),"region":{"x":result.region.x,"y":result.region.y,"width":result.region.width,"height":result.region.height},"destination":{"x":result.destination.x,"y":result.destination.y,"width":result.destination.width,"height":result.destination.height},"width":result.preview.width,"height":result.preview.height,"mime_type":"image/png"})
                 }
                 JobOutput::Filled {
                     version: target,
@@ -100,7 +120,7 @@ pub fn job(job: JobRef, status: JobStatus, settled: bool) -> Response {
                 }
                 JobOutput::Preview(preview) => {
                     response.image = Some(preview.png);
-                    json!({"kind":"preview","version":version(&preview.version),"width":preview.width,"height":preview.height,"scale":1,"mime_type":"image/png"})
+                    json!({"kind":"preview","version":version(&preview.version),"frame_id":preview.frame.to_string(),"width":preview.width,"height":preview.height,"scale":1,"mime_type":"image/png"})
                 }
                 JobOutput::Saved(artifact) | JobOutput::Exported(artifact) => {
                     json!({"kind":"artifact","version":version(&artifact.version),"path":artifact.path})

@@ -2,7 +2,7 @@ use roko_session::{ClipboardInfo, Rect, TransferOperation, TransferResult};
 use serde_json::{Value, json};
 
 pub fn clipboard(info: Option<ClipboardInfo>) -> Value {
-    info.map_or(Value::Null,|info|json!({"clipboard_id":info.id.to_string(),"width":info.width,"height":info.height,"byte_len":info.byte_len,"source":crate::output::version(&info.source),"source_layer_id":info.layer.to_string(),"source_region":rect(info.region),"cut":info.cut}))
+    info.map_or(Value::Null,|info|json!({"clipboard_id":info.id.to_string(),"width":info.width,"height":info.height,"byte_len":info.byte_len,"source":crate::output::version(&info.source),"source_frame_id":info.frame.to_string(),"source_layer_id":info.layer.to_string(),"source_region":rect(info.region),"cut":info.cut}))
 }
 
 fn rect(region: Rect) -> Value {

@@ -72,11 +72,7 @@ pub fn resize_region_to(
         .count() as u32;
     Ok(ResizePlan {
         destination,
-        command: (changed_pixels > 0).then_some(Command::WritePixels {
-            layer,
-            rect: bounds,
-            rgba,
-        }),
+        command: (changed_pixels > 0).then_some(document.pixel_command(layer, bounds, rgba)),
         changed_pixels,
     })
 }

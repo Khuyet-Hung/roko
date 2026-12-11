@@ -1,4 +1,4 @@
-use crate::Version;
+use crate::{FrameInfo, Version};
 use std::{path::PathBuf, sync::Arc};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -17,17 +17,23 @@ pub struct LayerInfo {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DocumentInfo {
+    pub last_tag_id: u64,
+    pub tags: Vec<roko_core::Tag>,
+    pub last_frame_id: u64,
+    pub frames: Vec<FrameInfo>,
     pub version: Version,
     pub width: u32,
     pub height: u32,
     pub last_layer_id: u64,
     pub layers: Vec<LayerInfo>,
+    pub palette: Vec<[u8; 4]>,
     pub can_undo: bool,
     pub can_redo: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Preview {
+    pub frame: u64,
     pub version: Version,
     pub width: u32,
     pub height: u32,

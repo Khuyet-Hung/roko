@@ -5,9 +5,31 @@ use std::{collections::BTreeSet, path::Path};
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Policy {
+    #[serde(default)]
+    pub export_limits: Option<ExportPolicy>,
+    #[serde(default)]
+    pub storage: Option<StoragePolicy>,
     pub max_source_lines: usize,
     pub max_test_lines: usize,
     pub packages: Vec<PackageRule>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StoragePolicy {
+    pub max_tags: usize,
+    pub max_tag_name_bytes: usize,
+    pub project_version: u32,
+    pub max_frames: usize,
+    pub max_document_raster_bytes: usize,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExportPolicy {
+    pub max_sheet_dimension: u32,
+    pub max_sheet_bytes: usize,
+    pub max_sheet_metadata_bytes: usize,
 }
 
 #[derive(Deserialize)]
@@ -194,6 +216,8 @@ let text = "Tiếng Việt";
     #[test]
     fn rejects_unregistered_packages() {
         let policy = Policy {
+            export_limits: None,
+            storage: None,
             max_source_lines: 350,
             max_test_lines: 600,
             packages: vec![],

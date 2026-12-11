@@ -16,7 +16,7 @@ roko/
     roko-session/         document owner, clipboard phiên, jobs, revision/request lifecycle
     roko-bridge/          IPC authenticated và schema/convert/output dùng chung
     roko-tools/           stroke, masked fill, flip/rotate/resize và transfer rectangle tạo command
-    roko-ui/              canvas/panel/input; timeline giai đoạn sau
+    roko-ui/              canvas/panel/input và timeline frame/cel
     roko-mcp/             adapter MCP và schema
     roko-vfx/             thuật toán VFX giai đoạn sau
     roko-rig/             thuật toán rig giai đoạn sau
@@ -68,7 +68,7 @@ Dependency bên ngoài cũng nằm trong allowlist. Khi kích hoạt một modul
 
 ## Bên trong các crate hiện có
 
-- core: `document.rs`, `command.rs`, `history.rs`, `layer.rs`, `geometry.rs`, `limits.rs`, `error.rs`; `lib.rs` là entry point/re-export.
+- core: `document.rs`, `command.rs`, `history.rs`, `layer.rs`, `palette.rs`, `geometry.rs`, `limits.rs`, `error.rs`; `lib.rs` là entry point/re-export. Palette RGBA thuộc document; UI `palette_panel.rs` chỉ gửi batch qua session.
 - render: `composite.rs` và `color.rs`.
 - io: `project.rs`, `png.rs`, `atomic.rs`, `error.rs`.
 - session: `owner.rs`, `cache.rs`, `request.rs`, `jobs.rs`, `worker.rs`, `identity.rs`, `model.rs`, `limits.rs`, `error.rs`.
@@ -80,7 +80,15 @@ Dependency bên ngoài cũng nằm trong allowlist. Khi kích hoạt một modul
 - mcp: `server.rs`, `owner.rs`, `schema.rs`, `convert.rs`, `output.rs`, `paths.rs`, `fault.rs`; executable chỉ nối stdio.
 - cli: `main.rs` định tuyến lệnh; `client.rs` điều phối request/poll; `demo.rs` tạo fixture; `preview.rs` tạo fixture preview qua session.
 
-Timeline/frame/cel sẽ là phần model trong core; thuật toán thao tác nằm ở tools/session. Nếu cần tách thêm crate vì trách nhiệm hoặc dependency khác nhau, cập nhật quyết định kiến trúc trước khi đổi registry. Tránh các module `utils`/`common` gom chức năng không có chủ sở hữu.
+Frame/cel nằm trong core/frame.rs và document/{validation,mutation}.rs; thuật toán pixel ở tools, scope/job/clipboard ở session/frame_scope.rs. UI timeline.rs giữ frame đang xem của client. Bridge convert/command_input.rs chuyển command bounded dùng chung cho MCP headless/attached. Nếu cần tách thêm crate vì trách nhiệm hoặc dependency khác nhau, cập nhật quyết định kiến trúc trước khi đổi registry. Tránh các module `utils`/`common` gom chức năng không có chủ sở hữu.
+
+Playback clock/cache thuộc UI `playback.rs`; `controller/playback.rs` yêu cầu preview qua session và điều phối frame. `requests.rs` gửi request, `responses.rs` xử lý owner response để mỗi file giữ giới hạn 350 dòng.
+
+Onion skin thuộc UI `onion.rs` (settings/adjacency/cache/tint), `controller/onion.rs` (preview scheduling qua session) và `canvas/onion.rs` (nearest texture/overlay). Không thêm command hoặc kiểu UI vào core/session.
+
+Tags thuộc core `tag.rs` và `document/tags.rs` (validated metadata/history), IO `project/tags.rs` (v4 metadata), UI `tag_panel.rs` (draft/CRUD/scope). Bridge schema/command_input/output dùng command chung; không thêm crate hoặc dependency. `Document::with_tags` là builder phục hồi có validation và xóa history, chỉ IO dùng để khôi phục dữ liệu; UI/MCP sửa bằng command.
+
+Spritesheet thuộc IO `spritesheet.rs` (layout/composite/metadata/staged directory), session `spritesheet.rs` (snapshot/job/publication). `job_status.rs` giữ JobOutput/JobStatus, `owner/metadata.rs` dựng metadata để giữ file <=350 dòng. Encoder PNG chung có bước kiểm tra riêng cho canvas và sheet; không nới giới hạn canvas. UI toolbar/requests, bridge/MCP file action chỉ gọi session; dependency/package không đổi.
 
 ## Kiểm tra cấu trúc
 

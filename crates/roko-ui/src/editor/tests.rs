@@ -1,8 +1,14 @@
 use super::*;
 use egui::{Event, ImeEvent};
 use roko_session::{Action, GatewayHost, GatewayOperation, GatewayResponse};
+mod animation;
+mod onion;
+mod palette;
+mod playback;
 mod resize;
 mod rotate;
+mod spritesheet;
+mod tags;
 mod transfer;
 
 fn editor(root: &std::path::Path) -> (GatewayHost, Editor) {
@@ -80,6 +86,13 @@ fn observation_requires_paint_and_rejects_texture_after_metadata_clear_or_genera
         .controller
         .documents
         .push(roko_session::DocumentInfo {
+            last_tag_id: 0,
+            tags: Vec::new(),
+            last_frame_id: 1,
+            frames: vec![roko_session::FrameInfo {
+                id: 1,
+                duration_ms: 100,
+            }],
             version: roko_session::Version {
                 document: roko_session::DocumentRef {
                     session: editor.controller.session,
@@ -92,6 +105,7 @@ fn observation_requires_paint_and_rejects_texture_after_metadata_clear_or_genera
             height: 1,
             last_layer_id: 0,
             layers: vec![],
+            palette: roko_session::DEFAULT_PALETTE.to_vec(),
             can_undo: false,
             can_redo: false,
         });

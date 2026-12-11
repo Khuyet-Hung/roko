@@ -10,6 +10,12 @@ use std::{
 mod measurements;
 
 pub(crate) enum Task {
+    Spritesheet {
+        document: Document,
+        version: Version,
+        path: PathBuf,
+        columns: u32,
+    },
     Resize {
         document: Document,
         target: Version,
@@ -56,6 +62,7 @@ pub(crate) enum Task {
 }
 
 pub(crate) enum Output {
+    Spritesheet(crate::spritesheet::PreparedSheetOutput),
     ResizePreview(crate::ResizePreview),
     Resized {
         target: Version,
@@ -105,6 +112,12 @@ impl Task {
             return Err(Error::Cancelled);
         }
         let output = match self {
+            Self::Spritesheet {
+                document,
+                version,
+                path,
+                columns,
+            } => crate::spritesheet::run_spritesheet(document, version, path, columns, cancel)?,
             Self::Resize {
                 document,
                 target,
@@ -158,6 +171,7 @@ impl Task {
                 let rgba = roko_render::composite(&document);
                 let png = roko_io::encode_png(document.width(), document.height(), &rgba)?.into();
                 Output::Preview(Preview {
+                    frame: document.frame_id(),
                     version,
                     width: document.width(),
                     height: document.height(),

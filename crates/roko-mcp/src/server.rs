@@ -75,7 +75,7 @@ impl HeadlessServer {
 #[tool_router]
 impl HeadlessServer {
     #[tool(
-        description = "Read Roko mode, session identity, next mutation request ID and limits. Attached mode also returns client_id, required for mutations and scoped request IDs. IDs are decimal strings; no animation, rig or VFX tools."
+        description = "Read Roko mode, session identity, next mutation request ID and limits. Attached mode also returns client_id, required for mutations and scoped request IDs. IDs are decimal strings; frame/cel and animation tag editing are available in batch; no playback, rig or VFX tools."
     )]
     async fn roko_session(
         &self,
@@ -85,7 +85,7 @@ impl HeadlessServer {
     }
 
     #[tool(
-        description = "Read current document/layer metadata. Omit document to list all open documents. Read operations do not allocate mutation request IDs."
+        description = "Read current document/layer/frame/palette metadata. Omit document to list all open documents. Read operations do not allocate mutation request IDs."
     )]
     async fn roko_document(
         &self,
@@ -95,7 +95,7 @@ impl HeadlessServer {
     }
 
     #[tool(
-        description = "Create, batch, fill, flip, rotate, resize, resize_to, preview_resize, copy/cut, paste, clear_clipboard, undo/redo or close. Rotate takes clockwise/counterclockwise, preserves top-left, swaps width/height, clears source and replaces destination RGBA; out-of-bounds fails. Resize takes width/height, preserves top-left, uses center-sampled nearest-neighbor without blending, clears source then replaces destination; zero/out-of-bounds fails. Resize_to takes a destination rectangle; preview_resize returns a speculative PNG without changing document state. Copy/cut only stage a snapshot; cut erases on successful paste. Paste requires clipboard_id and x/y. Cut validates source revision and consumes clipboard; copy can repeat. Clear_clipboard cancels the current ID. Jobs require polling to commit; cancel before poll to discard. Clipboard metadata is in roko_session. Use increasing request_id and attached client_id; retry exact envelopes. Mutations require current revision."
+        description = "Batch supports create_tag/update_tag/delete_tag (stable IDs, named inclusive frame ranges) and create_frame/delete_frame/set_frame_duration/write_cel_pixels. Optional envelope frame_id scopes pixel edits; durations are integer milliseconds. Create, batch, fill, flip, rotate, resize, resize_to, preview_resize, copy/cut, paste, clear_clipboard, undo/redo or close. Rotate takes clockwise/counterclockwise, preserves top-left, swaps width/height, clears source and replaces destination RGBA; out-of-bounds fails. Resize takes width/height, preserves top-left, uses center-sampled nearest-neighbor without blending, clears source then replaces destination; zero/out-of-bounds fails. Resize_to takes a destination rectangle; preview_resize returns a speculative PNG without changing document state. Copy/cut only stage a snapshot; cut erases on successful paste. Paste requires clipboard_id and x/y. Cut validates source revision and consumes clipboard; copy can repeat. Clear_clipboard cancels the current ID. Jobs require polling to commit; cancel before poll to discard. Clipboard metadata is in roko_session. Use increasing request_id and attached client_id; retry exact envelopes. Mutations require current revision."
     )]
     async fn roko_edit(
         &self,
@@ -115,7 +115,7 @@ impl HeadlessServer {
     }
 
     #[tool(
-        description = "Start open/save .roko or export .png jobs inside the configured root. Paths must be portable relative paths and parents must exist. Poll jobs to publish files; cancel before poll to prevent publication."
+        description = "Start open/save .roko, export .png, or export_spritesheet jobs inside the configured root. Export_spritesheet writes all animation frames and tags into a new .spritesheet directory containing sheet.png and sheet.json; columns defaults to 0 (Auto), no frame_id scope. Existing destinations fail. Paths must be portable relative paths and parents must exist. Poll jobs to publish; cancel before poll to prevent publication."
     )]
     async fn roko_file(
         &self,

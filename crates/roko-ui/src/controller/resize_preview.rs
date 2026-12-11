@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct ResizeRequest {
+    pub frame: u64,
     pub epoch: u64,
     pub target: Version,
     pub layer: u64,
@@ -17,6 +18,7 @@ pub(crate) struct ResizeRequest {
 impl ResizeRequest {
     fn same_gesture(&self, other: &Self) -> bool {
         self.epoch == other.epoch
+            && self.frame == other.frame
             && self.target == other.target
             && self.layer == other.layer
             && self.region == other.region
@@ -73,13 +75,15 @@ impl Controller {
             .as_ref()
             .is_some_and(|desired| desired.same_gesture(request))
             && self.version().as_ref() == Some(&request.target)
-            && self.layer == Some(request.layer))
-        .then_some((request, preview))
+            && self.layer == Some(request.layer)
+            && self.frame_id() == Some(request.frame)
+            && preview.frame == request.frame)
+            .then_some((request, preview))
     }
 
     pub(crate) fn resize_to(&mut self, request: ResizeRequest) {
         self.want_resize_preview(None);
-        if self.mutation_pending() {
+        if self.mutation_pending() || self.frame_id() != Some(request.frame) {
             self.message = "An edit is still pending".into();
             return;
         }
@@ -96,7 +100,9 @@ impl Controller {
 
     pub(crate) fn tick_resize_preview(&mut self) {
         if self.resize_preview.desired.as_ref().is_some_and(|request| {
-            self.version().as_ref() != Some(&request.target) || self.layer != Some(request.layer)
+            self.version().as_ref() != Some(&request.target)
+                || self.layer != Some(request.layer)
+                || self.frame_id() != Some(request.frame)
         }) {
             self.want_resize_preview(None);
         }

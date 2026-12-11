@@ -80,7 +80,7 @@ fn completed_cut_worker_cannot_publish_after_cancel_or_counter_exhaustion() {
         ready(&session, job);
         assert!(session.clipboard_info().is_none());
         assert_eq!(
-            session.snapshot(&target).unwrap().layers()[0].pixels(),
+            session.snapshot(&target, None).unwrap().layers()[0].pixels(),
             [7, 8, 9, 0]
         );
         if cancel {
@@ -96,7 +96,7 @@ fn completed_cut_worker_cannot_publish_after_cancel_or_counter_exhaustion() {
         assert!(session.clipboard_info().is_none());
         assert_eq!(session.describe(&target.document).unwrap().version, target);
         assert_eq!(
-            session.snapshot(&target).unwrap().layers()[0].pixels(),
+            session.snapshot(&target, None).unwrap().layers()[0].pixels(),
             [7, 8, 9, 0]
         );
     }

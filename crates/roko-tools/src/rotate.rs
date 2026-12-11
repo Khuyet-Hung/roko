@@ -61,11 +61,7 @@ pub fn rotate_region(
         .count() as u32;
     Ok(RotatePlan {
         destination,
-        command: (changed_pixels > 0).then_some(Command::WritePixels {
-            layer,
-            rect: bounds,
-            rgba,
-        }),
+        command: (changed_pixels > 0).then_some(document.pixel_command(layer, bounds, rgba)),
         changed_pixels,
     })
 }

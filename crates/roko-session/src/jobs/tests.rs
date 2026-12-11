@@ -3,6 +3,7 @@ mod deferred_cut;
 mod fill;
 mod resize;
 mod rotate;
+mod spritesheet;
 mod transfer;
 use crate::{Action, Reply, Request};
 use std::time::{Duration, Instant};

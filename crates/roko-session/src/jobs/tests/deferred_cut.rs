@@ -59,7 +59,7 @@ fn create(session: &mut Session, name: &str, pixels: Vec<u8>) -> Version {
     version
 }
 fn exhaust(session: &mut Session, version: &mut Version) {
-    let document = session.snapshot(version).unwrap();
+    let document = session.snapshot(version, None).unwrap();
     let replacement = roko_core::Document::from_parts(
         document.id().into(),
         1,
@@ -124,11 +124,11 @@ fn cross_document_cut_preflights_both_before_modifying_either() {
             matches!(wait(&mut session,paste),JobStatus::Failed(error) if error.code()=="REVISION_EXHAUSTED")
         );
         assert_eq!(
-            session.snapshot(&source).unwrap().layers()[0].pixels(),
+            session.snapshot(&source, None).unwrap().layers()[0].pixels(),
             [7, 8, 9, 0]
         );
         assert_eq!(
-            session.snapshot(&target).unwrap().layers()[0].pixels(),
+            session.snapshot(&target, None).unwrap().layers()[0].pixels(),
             [0; 4]
         );
         assert_eq!(session.clipboard_info().unwrap().id, 1);

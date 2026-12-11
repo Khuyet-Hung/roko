@@ -13,6 +13,15 @@ pub struct Request {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Action {
+    ExportSpritesheet {
+        target: Version,
+        path: PathBuf,
+        columns: u32,
+    },
+    OnFrame {
+        frame: u64,
+        action: Box<Action>,
+    },
     ResizeTo {
         target: Version,
         layer: u64,
@@ -125,7 +134,8 @@ impl Request {
     }
 
     pub(crate) fn action_bytes(action: &Action) -> Result<usize> {
-        let mut bytes = 256usize;
+        let (action, scope) = action.frame_scope()?;
+        let mut bytes = if scope.is_some() { 320usize } else { 256usize };
         let target = match action {
             Action::Create { document_id, .. } => {
                 bytes += document_id.len();
@@ -137,8 +147,18 @@ impl Request {
                 }
                 for command in commands {
                     let length = match command {
-                        Command::CreateLayer { name, .. } => name.len(),
-                        Command::WritePixels { rgba, .. } => rgba.len(),
+                        Command::CreateLayer { name, .. }
+                        | Command::CreateTag { name, .. }
+                        | Command::UpdateTag { name, .. } => name.len(),
+                        Command::WritePixels { rgba, .. }
+                        | Command::WriteCelPixels { rgba, .. } => rgba.len(),
+                        Command::CreateFrame { .. }
+                        | Command::DeleteFrame { .. }
+                        | Command::SetFrameDuration { .. } => 32,
+                        Command::DeleteTag { .. } => 8,
+                        Command::SetPalette { colors } => {
+                            colors.len().checked_mul(4).ok_or(Error::RequestTooLarge)?
+                        }
                     };
                     bytes = bytes
                         .checked_add(length + 64)
@@ -150,6 +170,7 @@ impl Request {
                 Some(target)
             }
             Action::Close { target }
+            | Action::ExportSpritesheet { target, .. }
             | Action::Undo { target }
             | Action::Redo { target }
             | Action::Preview { target }
@@ -169,9 +190,10 @@ impl Request {
             bytes += target.document.document_id.len();
         }
         let path = match action {
-            Action::Open { path } | Action::Save { path, .. } | Action::Export { path, .. } => {
-                Some(path)
-            }
+            Action::Open { path }
+            | Action::Save { path, .. }
+            | Action::Export { path, .. }
+            | Action::ExportSpritesheet { path, .. } => Some(path),
             _ => None,
         };
         if let Some(path) = path {

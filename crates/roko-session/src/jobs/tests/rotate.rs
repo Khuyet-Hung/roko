@@ -75,7 +75,7 @@ fn finished_rotate_worker_does_not_commit_before_poll_and_cancel_discards_plan()
         version
     );
     assert_eq!(
-        &session.snapshot(&version).unwrap().layers()[0].pixels()[..4],
+        &session.snapshot(&version, None).unwrap().layers()[0].pixels()[..4],
         [7, 8, 9, 0]
     );
     session
@@ -92,7 +92,7 @@ fn finished_rotate_worker_does_not_commit_before_poll_and_cancel_discards_plan()
         version
     );
     assert_eq!(
-        &session.snapshot(&version).unwrap().layers()[0].pixels()[..4],
+        &session.snapshot(&version, None).unwrap().layers()[0].pixels()[..4],
         [7, 8, 9, 0]
     );
 }
