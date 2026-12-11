@@ -2,6 +2,8 @@
 
 M4 ngày 2026-12-11 đã hoàn tất chức năng, nghiệm thu local Windows và hosted CI Windows/Ubuntu. Baseline M4 257 pass/0 fail/1 ignored; remote run 48821387027 cho SHA 5b21fb5 đạt cả hai nền tảng. Xem [bảng nghiệm thu M4](m4-acceptance.md). M5 theo [0030](decisions/0030-recovery-and-release-verification.md) là công việc tiếp nối.
 
+Gate engine ngày 2026-12-12: Godot 4.7.2 SpriteFrames import/reimport đã đạt qua MCP stdio thật, .NET và standard engine, Godot CI Windows/Ubuntu và native ANGLE/Direct3D11. Pixel/timing/tag/transparency, biên duration 1–60000 ms và stable resource path được kiểm; baseline mới 269 pass/0 fail/1 ignored. Xem [nghiệm thu Godot](godot-acceptance.md). Chưa triển khai VFX M6 hoặc tự sửa project game hiện có.
+
 ## Quy tắc thực hiện
 
 Thực hiện theo thứ tự phụ thuộc, không xây UI/MCP truy cập storage trước khi có session owner chung. Tác vụ nằm trong phạm vi đã thống nhất được triển khai trực tiếp. Thay đổi kiến trúc được ghi thành quyết định có thể review, không tự động tạo thêm vòng xin phép.
