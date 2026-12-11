@@ -1,0 +1,171 @@
+{
+  "v1.roko": {
+    "sha256": "76f4988621218ea9365eddf06288d72777bc24032dd273eae00459c94158c52d",
+    "bytes": 134,
+    "metadata": {
+      "document_id": "golden",
+      "width": 2,
+      "height": 1,
+      "revision": 7,
+      "last_layer_id": 5,
+      "layers": [
+        {
+          "id": 3,
+          "name": "nét"
+        }
+      ]
+    },
+    "raster_hex": "01020300ff0000ff"
+  },
+  "v2.roko": {
+    "sha256": "738a156ba364fd39d9fdc7687735f02cb858e00063893e8918f10c521aa66df1",
+    "bytes": 184,
+    "metadata": {
+      "document_id": "golden",
+      "width": 2,
+      "height": 1,
+      "revision": 7,
+      "last_layer_id": 5,
+      "layers": [
+        {
+          "id": 3,
+          "name": "nét"
+        }
+      ],
+      "palette": [
+        [
+          7,
+          8,
+          9,
+          0
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          0,
+          255,
+          0,
+          128
+        ]
+      ]
+    },
+    "raster_hex": "01020300ff0000ff"
+  },
+  "v3.roko": {
+    "sha256": "0ae4c27775edbbe042b1c9c209f5c2fe0dcaaf7cf93acb6c2800552e497448ae",
+    "bytes": 289,
+    "metadata": {
+      "document_id": "golden",
+      "width": 2,
+      "height": 1,
+      "revision": 7,
+      "last_layer_id": 5,
+      "layers": [
+        {
+          "id": 3,
+          "name": "nét"
+        }
+      ],
+      "palette": [
+        [
+          7,
+          8,
+          9,
+          0
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          0,
+          255,
+          0,
+          128
+        ]
+      ],
+      "animation": {
+        "last_frame_id": 12,
+        "frames": [
+          {
+            "id": 4,
+            "duration_ms": 75
+          },
+          {
+            "id": 9,
+            "duration_ms": 130
+          }
+        ]
+      }
+    },
+    "raster_hex": "01020300ff0000ff00ff008007080900"
+  },
+  "v4.roko": {
+    "sha256": "bfbf4b139d8b8712cdd12be9bac2c9fcd9d22f181deb0b6d65606a17839560a8",
+    "bytes": 375,
+    "metadata": {
+      "document_id": "golden",
+      "width": 2,
+      "height": 1,
+      "revision": 7,
+      "last_layer_id": 5,
+      "layers": [
+        {
+          "id": 3,
+          "name": "nét"
+        }
+      ],
+      "palette": [
+        [
+          7,
+          8,
+          9,
+          0
+        ],
+        [
+          255,
+          0,
+          0,
+          255
+        ],
+        [
+          0,
+          255,
+          0,
+          128
+        ]
+      ],
+      "animation": {
+        "last_frame_id": 12,
+        "frames": [
+          {
+            "id": 4,
+            "duration_ms": 75
+          },
+          {
+            "id": 9,
+            "duration_ms": 130
+          }
+        ]
+      },
+      "tags": {
+        "last_tag_id": 8,
+        "tags": [
+          {
+            "id": 6,
+            "name": "đi",
+            "start_frame": 4,
+            "end_frame": 9
+          }
+        ]
+      }
+    },
+    "raster_hex": "01020300ff0000ff00ff008007080900"
+  }
+}
