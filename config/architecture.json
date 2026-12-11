@@ -4,6 +4,7 @@
   "storage": { "project_version": 4, "max_frames": 64, "max_document_raster_bytes": 67108864, "max_tags": 64, "max_tag_name_bytes": 128 },
   "export_limits": { "max_sheet_dimension": 8192, "max_sheet_bytes": 67108864, "max_sheet_metadata_bytes": 65536 },
   "recovery_limits": { "max_files": 128, "max_bytes": 1073741824, "interval_seconds": 30 },
+  "godot": { "path": "tools/godot", "status": "active", "tested_version": "4.7.2" },
   "packages": [
     { "name": "roko-core", "path": "crates/roko-core", "status": "active", "internal": [], "external": ["thiserror"] },
     { "name": "roko-render", "path": "crates/roko-render", "status": "active", "internal": ["roko-core"], "external": [] },

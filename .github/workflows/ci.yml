@@ -56,3 +56,31 @@ jobs:
         with:
           name: portable-smoke-evidence
           path: smoke-evidence
+  godot-integration:
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Build real Roko MCP server
+        run: cargo build --locked -p roko-mcp-server
+      - name: Install verified Godot 4.7.2
+        shell: pwsh
+        run: ./scripts/install-godot.ps1
+      - name: Real MCP to Godot import and reimport
+        shell: pwsh
+        run: |
+          $engine = Get-Content .local/tools/godot-4.7.2/installation.json -Raw | ConvertFrom-Json
+          $server = if ($IsWindows) { 'target/debug/roko-mcp-server.exe' } else { 'target/debug/roko-mcp-server' }
+          python tools/godot/tests/run.py --godot $engine.executable --server $server --output .local/godot-ci
+          if ($LASTEXITCODE -ne 0) { throw 'Godot integration failed.' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: godot-integration-${{ matrix.os }}
+          path: .local/godot-ci

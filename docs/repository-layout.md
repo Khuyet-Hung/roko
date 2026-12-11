@@ -22,6 +22,7 @@ roko/
     roko-rig/             thuật toán rig giai đoạn sau
   tools/
     roko-check/           kiểm tra comment và ranh giới repository
+    godot/               addon import SpriteFrames và harness engine thật
   config/
     architecture.json    package registry, trạng thái và dependency allowlist
   docs/

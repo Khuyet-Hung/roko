@@ -1,0 +1,20 @@
+config_version=5
+
+[application]
+config/name="Roko Godot Integration"
+run/main_scene="res://playback.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[display]
+window/size/viewport_width=960
+window/size/viewport_height=640
+window/size/window_width_override=960
+window/size/window_height_override=640
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/default_filters/use_nearest_mipmap_filter=false
+
+[editor_plugins]
+enabled=PackedStringArray("res://addons/roko_importer/plugin.cfg", "res://addons/roko_verification/plugin.cfg")

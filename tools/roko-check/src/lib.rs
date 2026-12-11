@@ -6,6 +6,8 @@ use std::{collections::BTreeSet, path::Path};
 #[serde(deny_unknown_fields)]
 pub struct Policy {
     #[serde(default)]
+    pub godot: Option<GodotPolicy>,
+    #[serde(default)]
     pub recovery_limits: Option<RecoveryPolicy>,
     #[serde(default)]
     pub export_limits: Option<ExportPolicy>,
@@ -40,6 +42,14 @@ pub struct RecoveryPolicy {
     pub max_files: usize,
     pub max_bytes: u64,
     pub interval_seconds: u64,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GodotPolicy {
+    pub path: String,
+    pub status: String,
+    pub tested_version: String,
 }
 
 #[derive(Deserialize)]
@@ -111,6 +121,30 @@ pub fn dependency_errors(rule: &PackageRule, dependencies: &[Dependency]) -> Vec
 
 pub fn architecture_errors(root: &Path, policy: &Policy, metadata: &Metadata) -> Vec<String> {
     let mut errors = Vec::new();
+    if let Some(godot) = &policy.godot {
+        if godot.path != "tools/godot"
+            || godot.status != "active"
+            || godot.tested_version.is_empty()
+        {
+            errors.push("godot: invalid integration location/status/version".into());
+        }
+        for file in [
+            "README.md",
+            "addons/roko_importer/plugin.cfg",
+            "addons/roko_importer/plugin.gd",
+            "addons/roko_importer/importer.gd",
+            "addons/roko_importer/validation.gd",
+            "addons/roko_importer/frames.gd",
+            "tests/run.py",
+            "tests/verify.gd",
+        ] {
+            if !root.join(&godot.path).join(file).is_file() {
+                errors.push(format!(
+                    "godot: missing integration implementation/test {file}"
+                ));
+            }
+        }
+    }
     let mut names = BTreeSet::new();
     let mut paths = BTreeSet::new();
     for rule in &policy.packages {
@@ -226,6 +260,7 @@ let text = "Tiếng Việt";
     #[test]
     fn rejects_unregistered_packages() {
         let policy = Policy {
+            godot: None,
             recovery_limits: None,
             export_limits: None,
             storage: None,
@@ -243,6 +278,34 @@ let text = "Tiếng Việt";
         assert_eq!(
             architecture_errors(Path::new("."), &policy, &metadata),
             vec!["shortcut: package has no architecture rule"]
+        );
+    }
+
+    #[test]
+    fn rejects_engine_adapter_outside_tooling_or_without_implementation() {
+        let policy = Policy {
+            godot: Some(GodotPolicy {
+                path: "forbidden-godot-placeholder".into(),
+                status: "planned".into(),
+                tested_version: String::new(),
+            }),
+            recovery_limits: None,
+            export_limits: None,
+            storage: None,
+            max_source_lines: 350,
+            max_test_lines: 600,
+            packages: vec![],
+        };
+        let errors = architecture_errors(Path::new("."), &policy, &Metadata { packages: vec![] });
+        assert!(
+            errors
+                .iter()
+                .any(|error| error == "godot: invalid integration location/status/version")
+        );
+        assert!(
+            errors
+                .iter()
+                .any(|error| error.contains("missing integration implementation/test"))
         );
     }
 }

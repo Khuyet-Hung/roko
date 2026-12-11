@@ -78,6 +78,8 @@ Resize handles theo [0023](decisions/0023-resize-handles.md) mở rộng tools/s
 
 ## Hướng AI
 
+Gate Godot theo [0031](decisions/0031-godot-spriteframes-import.md): addon GDScript ở `tools/godot` nhận bản sao `.rokosheet` của neutral metadata v1, validate bounded rồi tạo SpriteFrames/AtlasTexture native với RGBA8 embedded. Không thêm dependency Godot vào Rust/core/session hoặc đổi export/project format. Animation `all_frames` và `tag_<id>` giữ thời lượng mỗi frame; tag display names/source IDs là metadata. Reimport được yêu cầu rõ ràng sau khi thay cả PNG/manifest, không dựa vào timestamp copy hoặc giả atomic publication phía engine. Policy `godot` ghi path/status/tested version; tooling checker yêu cầu implementation và test entry points hiện hữu.
+
 Mặc định ứng dụng đóng vai MCP server cho AI client bên ngoài. Chưa cần tích hợp LLM hoặc thanh toán API trong ứng dụng.
 
 Ảnh sinh từ provider là một asset đầu vào được nhập qua command; worker/model không trực tiếp thay đổi document. Mọi tác vụ AI cần vòng đọc → quan sát → sửa → preview → kiểm tra.
