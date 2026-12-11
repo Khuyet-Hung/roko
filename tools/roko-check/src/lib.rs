@@ -6,6 +6,8 @@ use std::{collections::BTreeSet, path::Path};
 #[serde(deny_unknown_fields)]
 pub struct Policy {
     #[serde(default)]
+    pub recovery_limits: Option<RecoveryPolicy>,
+    #[serde(default)]
     pub export_limits: Option<ExportPolicy>,
     #[serde(default)]
     pub storage: Option<StoragePolicy>,
@@ -30,6 +32,14 @@ pub struct ExportPolicy {
     pub max_sheet_dimension: u32,
     pub max_sheet_bytes: usize,
     pub max_sheet_metadata_bytes: usize,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecoveryPolicy {
+    pub max_files: usize,
+    pub max_bytes: u64,
+    pub interval_seconds: u64,
 }
 
 #[derive(Deserialize)]
@@ -216,6 +226,7 @@ let text = "Tiếng Việt";
     #[test]
     fn rejects_unregistered_packages() {
         let policy = Policy {
+            recovery_limits: None,
             export_limits: None,
             storage: None,
             max_source_lines: 350,

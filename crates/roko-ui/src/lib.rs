@@ -6,6 +6,7 @@ mod onion;
 mod palette_panel;
 mod panels;
 mod playback;
+mod recovery_panel;
 mod requests;
 mod resize_panel;
 mod responses;

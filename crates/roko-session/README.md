@@ -29,7 +29,7 @@ Cancel thành công cấm publish, nhưng CPU/IO có thể chạy nốt tới đ
 - jobs.rs / worker.rs: điều phối, channel kết quả và prepare/commit.
 - identity.rs / model.rs / error.rs / limits.rs: public contract và giới hạn.
 
-Hợp đồng Session ở [quyết định 0003](../../docs/decisions/0003-session-requests-and-jobs.md); gateway nhiều nguồn ở [quyết định 0005](../../docs/decisions/0005-desktop-session-bridge.md). Chưa có persistent request journal, IPC hoặc GUI. MCP transport nằm trong roko-mcp, không thuộc crate này.
+Hợp đồng Session ở [quyết định 0003](../../docs/decisions/0003-session-requests-and-jobs.md); gateway nhiều nguồn ở [quyết định 0005](../../docs/decisions/0005-desktop-session-bridge.md). IPC thuộc roko-bridge và GUI thuộc roko-ui/desktop, cùng owner này. Chưa có persistent request journal. MCP transport nằm trong roko-mcp, không thuộc crate này.
 
 ## Gateway M3a
 

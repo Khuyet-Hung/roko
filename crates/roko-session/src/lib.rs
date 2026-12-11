@@ -21,7 +21,12 @@ pub use spritesheet::{
 mod limits;
 mod model;
 mod owner;
+mod recovery;
 mod request;
+pub use recovery::{
+    MAX_RECOVERY_BYTES, MAX_RECOVERY_FILES, RecoveryEntry, RecoveryHandle, RecoveryService,
+    RecoveryStatus,
+};
 mod resize;
 mod rotate;
 mod transfer;

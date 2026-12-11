@@ -4,6 +4,7 @@ mod profiling;
 
 struct Desktop {
     editor: roko_ui::Editor,
+    _recovery: roko_session::RecoveryService,
     _bridge: roko_bridge::BridgeHost,
     _owner: GatewayHost,
     confirm_close: bool,
@@ -80,7 +81,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let endpoint = bridge.descriptor_path().to_owned();
     println!("{}", endpoint.display());
-    let editor = roko_ui::Editor::new(owner.handle(), session, client, endpoint, root);
+    let recovery = roko_session::RecoveryService::start(
+        owner.handle(),
+        &root,
+        std::time::Duration::from_secs(30),
+    )?;
+    let mut editor = roko_ui::Editor::new(owner.handle(), session, client, endpoint, root);
+    editor.attach_recovery(recovery.handle());
     let wgpu_options = eframe::egui_wgpu::WgpuConfiguration::default();
     #[cfg(windows)]
     let wgpu_options = {
@@ -108,6 +115,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             creation.egui_ctx.set_visuals(egui::Visuals::dark());
             Ok(Box::new(Desktop {
                 editor,
+                _recovery: recovery,
                 _bridge: bridge,
                 _owner: owner,
                 confirm_close: false,

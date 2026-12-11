@@ -8,6 +8,8 @@ use std::{path::PathBuf, time::Duration};
 mod tests;
 
 pub struct Editor {
+    pub(crate) recovery: Option<roko_session::RecoveryHandle>,
+    pub(crate) recovery_open: bool,
     pub(crate) controller: Controller,
     pub(crate) canvas: Canvas,
     pub(crate) resize_controls: crate::resize_panel::ResizeControls,
@@ -37,6 +39,8 @@ impl Editor {
         root: PathBuf,
     ) -> Self {
         Self {
+            recovery: None,
+            recovery_open: false,
             controller: Controller::new(handle, session, client),
             canvas: Canvas::default(),
             resize_controls: crate::resize_panel::ResizeControls::default(),
@@ -78,6 +82,7 @@ impl Editor {
             ui.add_enabled_ui(!self.controller.fatal, |ui| self.toolbar(ui));
         });
         egui::Panel::bottom("status").show(ui, |ui| {
+            self.recovery_status(ui);
             ui.horizontal(|ui| {
                 ui.label(&self.controller.message);
                 if let Some(info) = self.controller.current() {
@@ -111,6 +116,7 @@ impl Editor {
                 });
             });
         self.dialogs(ui.ctx());
+        self.recovery_dialog(ui.ctx());
         ui.ctx()
             .request_repaint_after(
                 self.controller

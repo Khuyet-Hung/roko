@@ -1,5 +1,7 @@
 # roko-desktop
 
+Autosave mặc định 30 giây qua client nội bộ shared gateway; không đổi dirty/history của UI. Nút Recovery snapshots ở thanh trạng thái mở danh sách snapshot qua luồng Open bình thường. Document phục hồi vẫn chưa saved tới khi Save ra đường dẫn project. Snapshot nằm `.roko-recovery/<session>/<generation>.roko`, giữ palette/frame/timing/tag/pixel, không giữ undo/replay cache. Quota 128 file/1 GiB, lỗi hiện trên UI và giữ file cũ; xem [0030](../../docs/decisions/0030-recovery-and-release-verification.md).
+
 Timeline ở dưới canvas: Add frame tạo frame trống sau frame đang chọn, Duplicate frame sao chép các cel, click frame để chọn, Delete frame xóa (giữ ít nhất một frame và không xóa frame mốc của tag). Nhập Duration ms và Apply duration để lưu thời lượng 1..60000 ms. Chọn frame không dirty; sửa pixel/thời lượng/thêm/xóa dùng chung session và undo/redo. Tối đa 64 frame, tổng raster logic 64 MiB nên tài liệu lớn có thể chạm giới hạn trước 64 frame. Save lưu toàn bộ animation vào project v4, Open vẫn đọc v1/v2/v3. PNG export lấy frame đang chọn. Play/Pause, Loop và onion skin được mô tả bên dưới.
 
 Palette của document nằm dưới Color: click swatch để chọn màu vẽ, Add color lưu màu hiện tại, Replace color thay swatch đang chọn, Remove color xóa swatch. Tối đa 256 màu, có thể rỗng; sửa bảng màu không đổi pixel đã vẽ. Các nút dùng session batch và undo/redo. Palette được lưu từ project v2 (writer hiện tại v4); file v1 mở với tám màu mặc định. Màu vẽ hiện tại không lưu trong project.

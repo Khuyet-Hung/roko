@@ -90,6 +90,8 @@ Tags thuộc core `tag.rs` và `document/tags.rs` (validated metadata/history), 
 
 Spritesheet thuộc IO `spritesheet.rs` (layout/composite/metadata/staged directory), session `spritesheet.rs` (snapshot/job/publication). `job_status.rs` giữ JobOutput/JobStatus, `owner/metadata.rs` dựng metadata để giữ file <=350 dòng. Encoder PNG chung có bước kiểm tra riêng cho canvas và sheet; không nới giới hạn canvas. UI toolbar/requests, bridge/MCP file action chỉ gọi session; dependency/package không đổi.
 
+Recovery thuộc session `recovery.rs` (service/coordinator), `recovery/client.rs` (internal gateway client) và `recovery/store.rs` (bounded inventory/quota). UI `recovery_panel.rs` chỉ đọc status clone và gửi Open qua controller. Desktop giữ service trước owner trong drop order. Golden project nằm `tests/fixtures/projects/`; example `roko-session/examples/animation-workload.rs` và `scripts/measure-animation.ps1` là harness verification, không đi vào executable sản phẩm. `scripts/package-windows.ps1` tạo ZIP/checksum/build manifest; `smoke-package.ps1` kiểm tra binary đã giải nén, không gọi Cargo.
+
 ## Kiểm tra cấu trúc
 
 `cargo run --locked -p roko-check` kiểm tra module đã đăng ký, vị trí manifest, package active/planned, dependency nội bộ/bên ngoài, comment Rust và giới hạn số dòng. Dùng Rust lexer để phân biệt comment với chuỗi ký tự chứa URL hoặc dấu comment.

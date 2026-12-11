@@ -51,6 +51,7 @@ pub(crate) struct Task {
 }
 
 pub(crate) struct Controller {
+    pub recovery_open_pending: bool,
     pub onion: crate::onion::Onion,
     pub playback: crate::playback::Playback,
     pub resize_preview: resize_preview::ResizePreviewState,
@@ -89,6 +90,7 @@ pub(crate) struct Controller {
 impl Controller {
     pub fn new(handle: GatewayHandle, session: SessionId, client: ClientId) -> Self {
         Self {
+            recovery_open_pending: false,
             onion: crate::onion::Onion::default(),
             playback: crate::playback::Playback::default(),
             resize_preview: resize_preview::ResizePreviewState::default(),

@@ -12,6 +12,9 @@ impl Controller {
         let response = match result {
             Ok(response) => response,
             Err(error) => {
+                if matches!(kind, TaskKind::StartFile | TaskKind::Poll(_, JobKind::File)) {
+                    self.recovery_open_pending = false;
+                }
                 if matches!(
                     kind,
                     TaskKind::StartPreview | TaskKind::Poll(_, JobKind::Preview)
@@ -196,7 +199,9 @@ impl Controller {
                         JobStatus::Succeeded(JobOutput::Opened(info)) => {
                             self.saved
                                 .retain(|version| version.document != info.version.document);
-                            self.saved.push(info.version.clone());
+                            if !std::mem::take(&mut self.recovery_open_pending) {
+                                self.saved.push(info.version.clone());
+                            }
                             self.active = Some(info.version.document.clone());
                             self.upsert(info);
                             self.refresh = true;
@@ -216,6 +221,9 @@ impl Controller {
                                 format!("Spritesheet exported: {}", sheet.artifact.path.display());
                         }
                         JobStatus::Failed(error) => {
+                            if matches!(job_kind, JobKind::File) {
+                                self.recovery_open_pending = false;
+                            }
                             if matches!(job_kind, JobKind::Preview) {
                                 self.onion.failed = true;
                             }
@@ -223,6 +231,9 @@ impl Controller {
                             self.message = error.to_string();
                         }
                         JobStatus::Cancelled => {
+                            if matches!(job_kind, JobKind::File) {
+                                self.recovery_open_pending = false;
+                            }
                             if matches!(job_kind, JobKind::Preview) {
                                 self.onion.failed = true;
                             }
