@@ -8,7 +8,7 @@ M3a có Gateway/GatewayHost trong roko-session; IPC/auth/resume active M3b. M3c 
 
 Status: core/session, gateway/IPC, MCP và desktop pixel UI đã triển khai. Desktop dùng eframe/egui 0.38 và wgpu DX12 trên Windows. Render document vẫn là CPU reference; GPU chỉ hiển thị texture preview, không sở hữu state hoặc thay byte document.
 
-M3b triển khai roko-bridge theo [0006](decisions/0006-attached-bridge-implementation.md): std::net TCP loopback trên worker riêng, endpoint DACL private, token/resume 256 bit, framing bounded và PNG binary. apps/roko-session-host chạy owner thật trước GUI; desktop sau này tái sử dụng hai host library trong process cửa sổ. Attached sidecar không tạo Session hoặc fallback khi owner mất. Headless và attached dùng chung schema/convert/output; bridge không phụ thuộc MCP. PollState nhận job status/settled cùng một owner dispatch. IPC đã kiểm chứng bằng subprocess; native Codex attached và GUI chưa được coi là hoàn thành.
+M3b triển khai roko-bridge theo [0006](decisions/0006-attached-bridge-implementation.md): std::net TCP loopback trên worker riêng, endpoint DACL private, token/resume 256 bit, framing bounded và PNG binary. apps/roko-session-host chạy owner thật trước GUI; desktop tái sử dụng hai host library trong process cửa sổ. Attached sidecar không tạo Session hoặc fallback khi owner mất. Headless và attached dùng chung schema/convert/output; bridge không phụ thuộc MCP. PollState nhận job status/settled cùng một owner dispatch. IPC đã kiểm chứng bằng subprocess; desktop/raw IPC đạt tại M3c; native Codex attached/resources đạt tại M3d theo 0008.
 
 ## Ranh giới module
 
@@ -64,7 +64,7 @@ Trong M2 chưa có UI, headless session có thể là document owner. Khi thêm 
 
 ## Các hợp đồng còn cần chốt ở M2b/M3
 
-- Mapping request đa nguồn, quyền IPC và resume đã triển khai tại M3a/M3b; còn nghiệm thu native attached trong desktop và reconnect khi cửa sổ thực sự chạy.
+- Mapping request đa nguồn, quyền IPC và resume đã triển khai tại M3a/M3b; desktop/raw IPC và native attached/resources đã nghiệm thu tại M3c/M3d.
 - Mapping tọa độ màn hình sang pixel phải có quy tắc làm tròn/zoom/pan/DPI được kiểm tra trong UI.
 - Core commands có thể replay xác định. File/PNG export là tác dụng ngoài document, báo kết quả riêng và không giả vờ được hoàn tác bằng document undo.
 - Preview phải gắn document ID/revision và thông số crop/scale để client biết mình đang nhìn dữ liệu nào.

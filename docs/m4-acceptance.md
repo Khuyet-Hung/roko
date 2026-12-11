@@ -1,6 +1,6 @@
 # Nghiệm thu M4 — Pixel animation MVP
 
-Ngày 2026-12-11. Phần chức năng và nghiệm thu local Windows đã đạt. Hosted CI chưa có kết quả: checkout chưa cấu hình Git remote; không đánh dấu milestone hoàn tất đầy đủ khi mục CI còn chờ nơi chạy. Không thay đổi phạm vi hoặc bỏ tiêu chí vì công cụ kiểm thử gặp giới hạn.
+Ngày 2026-12-11. Chức năng, nghiệm thu local Windows và hosted CI Windows/Ubuntu đã đạt. M4 hoàn tất trong phạm vi đã chốt; M3d tablet/optical timing, M5 và engine import vẫn là các mục riêng.
 
 ## Đối chiếu phạm vi
 
@@ -15,7 +15,7 @@ Ngày 2026-12-11. Phần chức năng và nghiệm thu local Windows đã đạt
 | Onion skin | 0027; adjacency/direction/opacity, blend tolerance riêng với exact document pixels, cache/stale isolation | Đạt local Windows |
 | Tag | 0028; CRUD/history, stable IDs, project v4, phát riêng tag và export pixel không đổi | Đạt local Windows |
 | Spritesheet + metadata | 0029; UI/MCP Auto/custom, PNG/JSON/frame/timing/tag, staged publication/replay/cancel, tám bundle đúng 27648 pixel | Đạt local Windows |
-| Repository checks và CI configuration | Baseline dưới đây; `.github/workflows/ci.yml` có Windows/Ubuntu push/PR, pinned toolchain, fmt/policy/parser/Clippy/tests | Local đạt; hosted run chưa có |
+| Repository checks và hosted CI | Baseline dưới đây; Windows/Ubuntu push/PR, pinned toolchain, fmt/policy/parser/Clippy/tests; run 48821387027 cho SHA 5b21fb5f91b0ae2c1b6298709d9129acfd12f755 | Đạt local và hosted |
 
 Các quyết định nằm trong `docs/decisions/`. Trạng thái chưa triển khai trong phần kết quả cũ là lịch sử tại thời điểm đó; bảng này và kết quả mới trong phase-0 là trạng thái hiện tại.
 
@@ -31,6 +31,6 @@ Save/Export sau Esc: đủ 4096 byte RGBA project và 1024 pixel PNG đúng orac
 
 ## Mục còn chờ và giới hạn
 
-Hosted CI cần repository GitHub đích và run ứng với source hiện tại. `git remote -v` chưa có remote; không thể lấy run/SHA hoặc suy ra Ubuntu đạt từ Windows local. Không tự đưa mã nguồn lên một repository suy đoán. Workflow hiện có là cấu hình, chưa phải kết quả hosted CI.
+Người dùng đã chỉ định `https://github.com/Khuyet-Hung/roko.git`; remote origin được cấu hình và source M4 đã push. [Hosted run 48821387027](https://github.com/Khuyet-Hung/roko/actions/runs/48821387027) ứng với SHA `5b21fb5f91b0ae2c1b6298709d9129acfd12f755`: Windows job 150110865901 và Ubuntu job 150110865553 đều success, gồm fmt/policy/Clippy/tests. Đây là bằng chứng remote riêng, không suy từ baseline Windows. Các thay đổi sau M4 cần CI theo SHA riêng.
 
 Import engine cụ thể thuộc gate trước phát hành trong roadmap; schema Roko trung lập của spritesheet không tự chứng minh adapter engine. M3d IME/tablet/photon timing, M5 autosave/recovery/packaging, VFX và rig vẫn giữ milestone riêng. Không nâng các trần dữ liệu hoặc hứa realtime/FPS từ lần nghiệm thu này.
