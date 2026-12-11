@@ -24,3 +24,35 @@ jobs:
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - name: Tests
         run: cargo test --locked --workspace
+      - name: Windows release binaries
+        if: runner.os == 'Windows'
+        run: cargo build --locked --release --bins -p roko-desktop -p roko-cli -p roko-mcp-server
+      - name: Package Windows portable
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/package-windows.ps1 -OutputDirectory .local/ci-package
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: roko-windows-x64
+          path: .local/ci-package/roko-windows-x64.zip
+          if-no-files-found: error
+  portable-smoke:
+    needs: check
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: roko-windows-x64
+          path: package
+      - name: Smoke extracted package on a fresh runner
+        shell: pwsh
+        run: |
+          Expand-Archive package/roko-windows-x64.zip unpacked
+          $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -notmatch 'cargo|rustup' }) -join ';'
+          ./unpacked/roko-windows-x64/smoke-package.ps1 -OutputDirectory "$PWD/smoke-evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portable-smoke-evidence
+          path: smoke-evidence
