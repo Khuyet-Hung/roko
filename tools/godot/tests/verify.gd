@@ -2,6 +2,7 @@ extends RefCounted
 
 const Validation = preload("res://addons/roko_importer/validation.gd")
 const Importer = preload("res://addons/roko_importer/importer.gd")
+const Frames = preload("res://addons/roko_importer/frames.gd")
 var failures: Array[String] = []
 
 func check(condition: bool, message: String) -> void:
@@ -24,11 +25,11 @@ func run(revision: int) -> Dictionary:
 	var frame_ids: Array = [1, 4, 9]
 	check(frames.get_frame_count("all_frames") == 3, "Three full timeline frames")
 	check(frames.get_frame_count("tag_5") == (2 if revision == 1 else 3), "Inclusive tag range updates")
-	check(is_equal_approx(frames.get_animation_speed("all_frames"), 1.0), "Duration uses one FPS")
+	check(is_equal_approx(frames.get_animation_speed("all_frames"), 1000.0), "Duration uses one millisecond base")
 	check(frames.get_animation_loop_mode("all_frames") == SpriteFrames.LOOP_LINEAR, "Loop defaults true")
 	var verified_pixels := 0
 	for index in 3:
-		check(is_equal_approx(frames.get_frame_duration("all_frames", index), float(durations[index]) / 1000.0), "Exact per-frame seconds")
+		check(is_equal_approx(frames.get_frame_duration("all_frames", index), float(durations[index])), "Exact per-frame milliseconds")
 		var texture := frames.get_frame_texture("all_frames", index) as AtlasTexture
 		check(texture != null, "Frame uses native AtlasTexture")
 		if texture == null:
@@ -46,10 +47,28 @@ func run(revision: int) -> Dictionary:
 	for index in frames.get_frame_count("tag_5"):
 		check(frames.get_frame_texture("tag_5", index).region == frames.get_frame_texture("all_frames", index + tag_offset).region, "Tag frame order")
 	check_failure_paths(data)
+	check_duration_boundaries(data)
 	var report := {"engine": Engine.get_version_info(), "revision": revision, "verified_pixels": verified_pixels, "failures": failures, "animations": frames.get_animation_names()}
 	var output := FileAccess.open("res://verification-%d.json" % revision, FileAccess.WRITE)
 	output.store_string(JSON.stringify(report, "\t"))
 	return report
+
+func check_duration_boundaries(data: Dictionary) -> void:
+	var bounded := data.duplicate(true)
+	bounded.frames[0].duration_ms = 1
+	bounded.frames[1].duration_ms = 60000
+	check(Validation.validate(bounded).is_empty(), "Roko duration endpoints validate")
+	var image := Image.load_from_file("res://assets/character/sheet.png")
+	var resource := Frames.build(bounded, image, false)
+	check(resource.get_animation_speed("all_frames") == 1000.0, "One millisecond timebase")
+	check(resource.get_frame_duration("all_frames", 0) == 1.0, "Minimum 1 ms does not clamp to 10 ms")
+	check(resource.get_frame_duration("all_frames", 1) == 60000.0, "Maximum 60000 ms stays exact")
+	check(resource.get_animation_loop_mode("all_frames") == SpriteFrames.LOOP_NONE, "One-shot import option")
+	var path := "res://.godot/roko-negative/boundaries.res"
+	check(ResourceSaver.save(resource, path) == OK, "Serialize boundary resource")
+	var restored := ResourceLoader.load(path, "SpriteFrames", ResourceLoader.CACHE_MODE_IGNORE) as SpriteFrames
+	check(restored != null and restored.get_frame_duration("all_frames", 0) / restored.get_animation_speed("all_frames") == 0.001, "Serialized minimum duration is one millisecond")
+	check(restored != null and restored.get_frame_duration("all_frames", 1) / restored.get_animation_speed("all_frames") == 60.0, "Serialized maximum duration is sixty seconds")
 
 func check_failure_paths(data: Dictionary) -> void:
 	var invalid: Array[Dictionary] = []

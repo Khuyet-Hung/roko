@@ -22,7 +22,7 @@ static func build(data: Dictionary, image: Image, loop: bool) -> SpriteFrames:
 
 static func add_animation(result: SpriteFrames, name: StringName, first: int, last: int, frames: Array, textures: Array[AtlasTexture], loop: bool) -> void:
 	result.add_animation(name)
-	result.set_animation_speed(name, 1.0)
+	result.set_animation_speed(name, 1000.0)
 	result.set_animation_loop_mode(name, SpriteFrames.LOOP_LINEAR if loop else SpriteFrames.LOOP_NONE)
 	for index in range(first, last + 1):
-		result.add_frame(name, textures[index], float(frames[index].duration_ms) / 1000.0)
+		result.add_frame(name, textures[index], float(frames[index].duration_ms))

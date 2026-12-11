@@ -16,7 +16,7 @@ Extract the addons folder into your Godot project and enable Roko SpriteFrames i
 
 Copy sheet.png and sheet.json from a new Roko spritesheet export into one asset folder under res://. Rename the copied JSON to sheet.rokosheet. Assign that resource to AnimatedSprite2D.sprite_frames and set Texture Filter to Nearest. Play all_frames or tag_<id>.
 
-For updates, close Godot, replace both files at the same paths, reopen and click Reimport for sheet.rokosheet. Preserve the .import file. Timing follows Roko frame milliseconds at speed_scale 1; animation/loop is a Godot import option. Tag display names and source IDs are in resource metadata.
+For updates, close Godot, replace both files at the same paths, reopen and click Reimport for sheet.rokosheet. Preserve the .import file. Timing follows Roko frame milliseconds at speed_scale 1 using a 1000 FPS base and integer millisecond durations, preserving even 1 ms. This timebase is not a rendering FPS guarantee. animation/loop is a Godot import option. Tag display names and source IDs are in resource metadata.
 
 No C# dependency. No engine binary or fixture/test plugin is included. Full workflow and evidence: https://github.com/Khuyet-Hung/roko/tree/main/tools/godot
 '@

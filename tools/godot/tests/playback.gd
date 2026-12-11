@@ -52,13 +52,13 @@ func _draw() -> void:
 
 func _process(_delta: float) -> void:
 	if not finished:
-		status.text = "Frame %s · %.0f ms   |   Source revision %s\nTiming samples %d/12 · nearest 16× · straight alpha over checkerboard" % [str(frames.get_meta("roko_frames")[animation.frame].frame_id), frames.get_frame_duration("all_frames", animation.frame) * 1000, str(frames.get_meta("roko_source").revision), samples.size()]
+		status.text = "Frame %s · %.0f ms   |   Source revision %s\nTiming samples %d/12 · nearest 16× · straight alpha over checkerboard" % [str(frames.get_meta("roko_frames")[animation.frame].frame_id), frames.get_frame_duration("all_frames", animation.frame), str(frames.get_meta("roko_source").revision), samples.size()]
 
 func frame_changed() -> void:
 	if finished:
 		return
 	var now := Time.get_ticks_usec()
-	var expected := frames.get_frame_duration("all_frames", previous_frame) * 1000.0
+	var expected := frames.get_frame_duration("all_frames", previous_frame)
 	var elapsed := float(now - previous_time) / 1000.0
 	samples.append({"frame": previous_frame, "expected_ms": expected, "observed_ms": elapsed})
 	previous_frame = animation.frame

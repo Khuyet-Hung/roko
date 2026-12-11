@@ -7,6 +7,9 @@ const Frames = preload("frames.gd")
 func _get_importer_name() -> String:
 	return "roko.spriteframes"
 
+func _get_format_version() -> int:
+	return 1
+
 func _get_visible_name() -> String:
 	return "Roko SpriteFrames"
 
